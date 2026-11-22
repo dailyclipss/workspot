@@ -1,14 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { validatedListingPrice } from "./listing_prices.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-const LISTING_PACKAGES: Record<string, number> = {
-  standard_listing: 10,
-  premium_listing: 20,
 };
 
 const UUID_PATTERN =
@@ -21,7 +17,6 @@ serve(async (req) => {
 
   try {
     const {
-      amount,
       description,
       orderId,
       package_id: packageId,
@@ -30,6 +25,9 @@ serve(async (req) => {
       target_type: targetType,
       user_id: bodyUserId,
     } = await req.json();
+
+    const listingAmount = validatedListingPrice(packageId, corsHeaders);
+    if (listingAmount instanceof Response) return listingAmount;
 
     let targetId: string | undefined = bodyTargetId ?? bodyJobId;
     const rawTargetId: string | undefined = targetId;
@@ -51,9 +49,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    // Elan paketlərinin qiyməti serverdə təyin olunur; client məbləği nəzərə alınmır.
-    const listingAmount = LISTING_PACKAGES[packageId ?? ''];
-    const finalAmount = listingAmount ?? amount;
+    const finalAmount = listingAmount;
 
     // user_id yalnız tokendən götürülür; body-dəki dəyər tokenlə uyğun olmalıdır
     let userId: string | null = null;
@@ -70,7 +66,7 @@ serve(async (req) => {
       });
     }
 
-    if (listingAmount !== undefined) {
+    {
       if (!userId || targetType !== 'job' || !rawTargetId) {
         return new Response(JSON.stringify({ error: 'invalid listing payment request' }), {
           status: 400,
@@ -166,7 +162,7 @@ serve(async (req) => {
 
     const data = {
       public_key: publicKey,
-      amount: finalAmount || "1.00",
+      amount: finalAmount,
       currency: "AZN",
       language: "az",
       order_id: finalOrderId,
