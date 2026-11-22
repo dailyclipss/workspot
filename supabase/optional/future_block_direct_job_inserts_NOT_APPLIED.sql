@@ -1,0 +1,17 @@
+-- NOT APPLIED: design note only. Every SQL statement below is commented out.
+-- Do not enable until all supported clients create listings through the RPC
+-- and the payment callback preserves moderation and issues credits.
+--
+-- The live "Public jobs insert access" policy currently allows an insert when
+-- user_id = auth.uid() OR public.is_admin(). This permits bypassing credits.
+-- A later migration can preserve admin inserts but block ordinary direct inserts:
+--
+-- BEGIN;
+-- ALTER POLICY "Public jobs insert access" ON public.jobs
+--   WITH CHECK (public.is_admin());
+-- COMMIT;
+--
+-- Review all other INSERT policies and grants first: permissive RLS policies are
+-- ORed, so changing only this policy is insufficient if another permits inserts.
+-- Alternatively, DROP POLICY "Public jobs insert access" ON public.jobs, but
+-- that also removes this policy's admin insert path.

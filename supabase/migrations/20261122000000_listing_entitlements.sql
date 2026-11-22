@@ -1,5 +1,37 @@
 begin;
 
+-- listing_kind is created here so the preflight can check every INSERT column.
+alter table public.jobs
+  add column if not exists listing_kind text,
+  add column if not exists published_at timestamptz,
+  add column if not exists expires_at timestamptz;
+
+do $$
+declare
+  v_missing text;
+begin
+  select pg_catalog.string_agg(required.column_name, ', ' order by required.column_name)
+  into v_missing
+  from pg_catalog.unnest(array[
+    'business_name', 'title', 'category', 'category_id', 'district', 'district_id',
+    'description', 'salary_min', 'salary_max', 'salary_amount', 'salary', 'salary_type',
+    'phone_whatsapp', 'contact_person', 'instagram', 'address',
+    'latitude', 'longitude', 'has_vacancy', 'user_id',
+    'ad_status', 'status', 'is_active', 'is_vip', 'listing_kind', 'id'
+  ]) as required(column_name)
+  where not exists (
+    select 1
+    from pg_catalog.pg_attribute a
+    where a.attrelid = 'public.jobs'::pg_catalog.regclass
+      and a.attname = required.column_name
+      and a.attnum > 0 and not a.attisdropped
+  );
+  if v_missing is not null then
+    raise exception 'create_listing: public.jobs missing required columns: %', v_missing;
+  end if;
+end;
+$$;
+
 create table if not exists public.listing_entitlements (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -37,11 +69,6 @@ alter table public.free_listing_usage enable row level security;
 revoke all on public.free_listing_usage from public, anon, authenticated;
 grant all on public.free_listing_usage to service_role;
 
-alter table public.jobs
-  add column if not exists listing_kind text,
-  add column if not exists published_at timestamptz,
-  add column if not exists expires_at timestamptz;
-
 do $$
 begin
   if not exists (
@@ -54,36 +81,34 @@ begin
 end;
 $$;
 
--- user_id is the guarded canonical owner; older rows can use the other keys.
 -- Match auth.users rather than casting potentially malformed legacy text.
 insert into public.free_listing_usage (user_id)
 select distinct u.id
 from public.jobs j
-join auth.users u on u.id::text = coalesce(
-  nullif(to_jsonb(j)->>'user_id', ''),
-  nullif(to_jsonb(j)->>'owner_id', ''),
-  nullif(to_jsonb(j)->>'created_by', '')
-)
+join auth.users u on u.id::text = nullif(to_jsonb(j)->>'user_id', '')
 on conflict (user_id) do nothing;
 
-create or replace function public.create_listing(p_payload jsonb)
-returns jsonb
+create or replace function public.create_listing(p_payload pg_catalog.jsonb)
+returns pg_catalog.jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
-  v_user_id uuid := auth.uid();
-  v_kind text;
-  v_entitlement_id uuid;
-  v_job_id uuid;
-  v_payload jsonb;
+  v_user_id pg_catalog.uuid := auth.uid();
+  v_kind pg_catalog.text;
+  v_entitlement_id pg_catalog.uuid;
+  v_job_id pg_catalog.uuid;
+  v_payload pg_catalog.jsonb;
   v_job public.jobs;
 begin
   if v_user_id is null then
     raise exception 'authentication_required' using errcode = '42501';
   end if;
-  if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
+  if coalesce((auth.jwt()->>'is_anonymous')::pg_catalog.bool, false) then
+    raise exception 'anonymous_not_allowed' using errcode = '42501';
+  end if;
+  if p_payload is null or pg_catalog.jsonb_typeof(p_payload) <> 'object' then
     raise exception 'invalid_listing_payload' using errcode = '22023';
   end if;
 
@@ -105,44 +130,44 @@ begin
     v_kind := 'paid';
   end if;
 
-  select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) into v_payload
-  from jsonb_each(p_payload)
+  select coalesce(pg_catalog.jsonb_object_agg(key, value), '{}'::pg_catalog.jsonb) into v_payload
+  from pg_catalog.jsonb_each(p_payload)
   where key = any (array[
     'business_name', 'title', 'category', 'category_id', 'district', 'district_id',
     'description', 'salary_min', 'salary_max', 'salary_amount', 'salary', 'salary_type',
-    'phone_whatsapp', 'contact_person', 'instagram', 'address', 'address_text',
+    'phone_whatsapp', 'contact_person', 'instagram', 'address',
     'latitude', 'longitude', 'has_vacancy'
   ]);
-  v_job := jsonb_populate_record(null::public.jobs, v_payload);
+  v_job := pg_catalog.jsonb_populate_record(null::public.jobs, v_payload);
 
   insert into public.jobs (
     business_name, title, category, category_id, district, district_id,
     description, salary_min, salary_max, salary_amount, salary, salary_type,
-    phone_whatsapp, contact_person, instagram, address, address_text,
-    latitude, longitude, has_vacancy, user_id, owner_id, created_by,
-    ad_status, status, is_active, is_vip, created_at, listing_kind
+    phone_whatsapp, contact_person, instagram, address,
+    latitude, longitude, has_vacancy, user_id,
+    ad_status, status, is_active, is_vip, listing_kind
   ) values (
     v_job.business_name, v_job.title, v_job.category, v_job.category_id,
     v_job.district, v_job.district_id, v_job.description, v_job.salary_min,
     v_job.salary_max, v_job.salary_amount, v_job.salary, v_job.salary_type,
     v_job.phone_whatsapp, v_job.contact_person, v_job.instagram, v_job.address,
-    v_job.address_text, v_job.latitude, v_job.longitude, v_job.has_vacancy,
-    v_user_id, v_user_id, v_user_id, 'pending', 'pending', false, false, now(), v_kind
+    v_job.latitude, v_job.longitude, coalesce(v_job.has_vacancy, true),
+    v_user_id, 'pending', 'pending', false, false, v_kind
   ) returning id into v_job_id;
 
   if v_kind = 'free' then
     update public.free_listing_usage set job_id = v_job_id where user_id = v_user_id;
   else
     update public.listing_entitlements
-    set status = 'consumed', job_id = v_job_id, consumed_at = now()
+    set status = 'consumed', job_id = v_job_id, consumed_at = pg_catalog.now()
     where id = v_entitlement_id;
   end if;
 
-  return jsonb_build_object('id', v_job_id, 'listing_kind', v_kind);
+  return pg_catalog.jsonb_build_object('id', v_job_id, 'listing_kind', v_kind);
 end;
 $$;
 
-revoke all on function public.create_listing(jsonb) from public, anon, authenticated;
+revoke all on function public.create_listing(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.create_listing(jsonb) to authenticated;
 
 -- The trigger recognizes the SECURITY DEFINER owner, not a client-set GUC.
@@ -188,8 +213,6 @@ begin
     end if;
     new.published_at := null;
     new.expires_at := null;
-    new.package_type := null;
-    new.payment_reference := null;
   else
     new.ad_status := old.ad_status;
     new.status := old.status;
@@ -201,8 +224,6 @@ begin
     new.listing_kind := old.listing_kind;
     new.published_at := old.published_at;
     new.expires_at := old.expires_at;
-    new.package_type := old.package_type;
-    new.payment_reference := old.payment_reference;
   end if;
   return new;
 end;
@@ -242,7 +263,6 @@ begin
 end;
 $$;
 
--- The manual-payment approval screen uses this older RPC.
 create or replace function public.activate_job_admin(p_job_id uuid)
 returns void
 language plpgsql
@@ -250,7 +270,24 @@ security invoker
 set search_path = ''
 as $$
 begin
-  perform public.set_job_status_admin(p_job_id, 'active');
+  if not public.is_admin() then
+    raise exception 'admin role required' using errcode = '42501';
+  end if;
+
+  update public.jobs
+     set ad_status = 'active', status = 'active', is_active = true,
+         published_at = coalesce(published_at, now()),
+         expires_at = case
+           when listing_kind = 'free'
+             then coalesce(expires_at, coalesce(published_at, now()) + interval '14 days')
+           when listing_kind = 'paid'
+             then coalesce(expires_at, coalesce(published_at, now()) + interval '29 days')
+           else expires_at end
+   where id = p_job_id;
+
+  if not found then
+    raise exception 'job not found or not updatable' using errcode = 'P0002';
+  end if;
 end;
 $$;
 
