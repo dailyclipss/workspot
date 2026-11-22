@@ -8,6 +8,7 @@ export interface Config {
   appId: number;
   supabaseUrl: string;
   serviceRoleKey: string;
+  onlineChecks: boolean;
 }
 
 export function readConfig(
@@ -34,8 +35,11 @@ export function readConfig(
     appId: Number(rawAppId),
     supabaseUrl,
     serviceRoleKey,
+    onlineChecks: get("APPLE_ONLINE_CHECKS") !== "false",
   };
 }
+
+export class SandboxLimitError extends Error {}
 
 export interface Transaction {
   transactionId?: string;
@@ -57,7 +61,7 @@ export interface Services {
     environment: AppleEnvironment,
   ): Promise<string | null>;
   verify(signed: string, environment: AppleEnvironment): Promise<Transaction>;
-  findOwner(transactionId: string): Promise<string | null>;
+  findOwner(transactionId: string): Promise<{ userId: string | null } | null>;
   claim(
     userId: string,
     transaction: Transaction,
@@ -155,26 +159,26 @@ export async function handleRequest(
     transaction.environment !== environment ||
     transaction.revocationDate !== undefined
   ) return error(403, "invalid_purchase");
-  if (transaction.appAccountToken !== undefined) {
-    if (
-      typeof transaction.appAccountToken !== "string" ||
-      transaction.appAccountToken.toLowerCase() !== user.id.toLowerCase()
-    ) {
-      try {
-        const owner = await services.findOwner(transactionId);
-        if (owner && owner.toLowerCase() !== user.id.toLowerCase()) {
-          return error(409, "transaction_already_claimed");
-        }
-      } catch {
-        console.error("IAP entitlement ownership lookup failed");
-        return error(500, "entitlement_error");
+  if (
+    transaction.appAccountToken === undefined ||
+    transaction.appAccountToken === null
+  ) {
+    return error(403, "account_token_required");
+  }
+  if (
+    typeof transaction.appAccountToken !== "string" ||
+    transaction.appAccountToken.toLowerCase() !== user.id.toLowerCase()
+  ) {
+    try {
+      const owner = await services.findOwner(transactionId);
+      if (owner && owner.userId?.toLowerCase() !== user.id.toLowerCase()) {
+        return error(409, "transaction_already_claimed");
       }
-      return error(403, "transaction_account_mismatch");
+    } catch {
+      console.error("IAP entitlement ownership lookup failed");
+      return error(500, "entitlement_error");
     }
-  } else {
-    console.warn(
-      "IAP transaction has no appAccountToken; ownership is not bound to an account",
-    );
+    return error(403, "transaction_account_mismatch");
   }
 
   try {
@@ -186,7 +190,10 @@ export async function handleRequest(
       credits_available: count,
       already_processed: result === "same",
     });
-  } catch {
+  } catch (failure) {
+    if (failure instanceof SandboxLimitError) {
+      return error(429, "sandbox_limit_reached");
+    }
     console.error("IAP entitlement persistence failed");
     return error(500, "entitlement_error");
   }

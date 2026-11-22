@@ -1,14 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { AppleEnvironment, Transaction } from "./handler.ts";
+import {
+  type AppleEnvironment,
+  SandboxLimitError,
+  type Transaction,
+} from "./handler.ts";
 
 export function createStorageServices(client: SupabaseClient) {
-  async function findOwner(transactionId: string): Promise<string | null> {
-    const { data, error } = await client.from("listing_entitlements")
+  async function findOwner(
+    transactionId: string,
+  ): Promise<{ userId: string | null } | null> {
+    const { data, error } = await client.from("iap_transactions")
       .select("user_id")
-      .eq("apple_transaction_id", transactionId)
+      .eq("transaction_id", transactionId)
       .maybeSingle();
     if (error) throw new Error("Credit lookup failed");
-    return data?.user_id ?? null;
+    return data ? { userId: data.user_id } : null;
   }
   return {
     findOwner,
@@ -31,24 +37,25 @@ export function createStorageServices(client: SupabaseClient) {
       transaction: Transaction,
       environment: AppleEnvironment,
     ) {
-      const { error } = await client.from("listing_entitlements").insert({
-        user_id: userId,
-        source: "apple_iap",
-        product_id: transaction.productId,
-        apple_transaction_id: transaction.transactionId,
-        apple_original_transaction_id: transaction.originalTransactionId ??
-          null,
-        environment,
-        status: "available",
+      const { data, error } = await client.rpc("claim_iap_credit", {
+        p_user_id: userId,
+        p_transaction_id: transaction.transactionId,
+        p_original_transaction_id: transaction.originalTransactionId ?? null,
+        p_product_id: transaction.productId,
+        p_environment: environment,
       });
-      if (!error) return "new" as const;
-      if (error.code !== "23505") throw new Error("Credit insert failed");
-      if (!transaction.transactionId) throw new Error("Missing transaction ID");
-      const owner = await findOwner(transaction.transactionId);
-      if (!owner) throw new Error("Credit lookup failed");
-      return owner.toLowerCase() === userId.toLowerCase()
-        ? "same" as const
-        : "other" as const;
+      if (error) {
+        if (
+          error.code === "P0001" && error.message === "sandbox_limit_reached"
+        ) {
+          throw new SandboxLimitError();
+        }
+        throw new Error("Credit claim failed");
+      }
+      if (data !== "new" && data !== "same" && data !== "other") {
+        throw new Error("Unexpected credit claim result");
+      }
+      return data;
     },
     async countAvailable(userId: string) {
       const { count, error } = await client.from("listing_entitlements")

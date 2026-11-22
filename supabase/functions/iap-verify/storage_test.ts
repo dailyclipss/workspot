@@ -1,8 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { createStorageServices } from "./storage.ts";
-import type { Transaction } from "./handler.ts";
+import { SandboxLimitError, type Transaction } from "./handler.ts";
 
-Deno.test("Supabase adapter uses unique constraint for concurrent claims and counts available credits", async () => {
+Deno.test("Supabase adapter uses the atomic RPC for claims and reads ledger ownership", async () => {
   const owners = new Map<string, string>();
   const seen: Array<{ method: string; url: string; body: unknown }> = [];
   const mockFetch: typeof fetch = (input, init) => {
@@ -18,27 +18,28 @@ Deno.test("Supabase adapter uses unique constraint for concurrent claims and cou
         }),
       );
     }
-    if (url.pathname !== "/rest/v1/listing_entitlements") {
-      throw new Error("Unexpected request");
-    }
-    if (method === "POST") {
-      if (owners.has(body.apple_transaction_id)) {
+    if (url.pathname === "/rest/v1/rpc/claim_iap_credit" && method === "POST") {
+      const owner = owners.get(body.p_transaction_id);
+      if (owner) {
         return Promise.resolve(
           new Response(
-            JSON.stringify({ code: "23505", message: "duplicate" }),
-            { status: 409, headers },
+            JSON.stringify(owner === body.p_user_id ? "same" : "other"),
+            { headers },
           ),
         );
       }
-      owners.set(body.apple_transaction_id, body.user_id);
-      return Promise.resolve(new Response(null, { status: 201 }));
+      owners.set(body.p_transaction_id, body.p_user_id);
+      return Promise.resolve(new Response(JSON.stringify("new"), { headers }));
     }
-    if (method === "HEAD") {
+    if (url.pathname === "/rest/v1/listing_entitlements" && method === "HEAD") {
       return Promise.resolve(
         new Response(null, { headers: { "content-range": "0-0/1" } }),
       );
     }
-    const id = url.searchParams.get("apple_transaction_id")?.replace(
+    if (url.pathname !== "/rest/v1/iap_transactions" || method !== "GET") {
+      throw new Error("Unexpected request");
+    }
+    const id = url.searchParams.get("transaction_id")?.replace(
       /^eq\./,
       "",
     );
@@ -73,22 +74,116 @@ Deno.test("Supabase adapter uses unique constraint for concurrent claims and cou
   if (await storage.claim("user-b", transaction, "Production") !== "other") {
     throw new Error("Ownership not protected");
   }
+  if ((await storage.findOwner("123"))?.userId !== "user-a") {
+    throw new Error("Ledger ownership was not read");
+  }
+  if (await storage.findOwner("999") !== null) {
+    throw new Error("Unknown transaction has an owner");
+  }
   if (await storage.countAvailable("user-a") !== 1) {
     throw new Error("Incorrect credit count");
   }
   if (owners.size !== 1) throw new Error("Duplicate credit inserted");
-  const inserted = seen.find((call) => call.method === "POST")?.body;
+  const inserted = seen.find((call) =>
+    call.url === "/rest/v1/rpc/claim_iap_credit"
+  )?.body;
   if (
     JSON.stringify(inserted) !== JSON.stringify({
-      user_id: "user-a",
-      source: "apple_iap",
-      product_id: "az.workspot.app.listing_standard",
-      apple_transaction_id: "123",
-      apple_original_transaction_id: "122",
-      environment: "Production",
-      status: "available",
+      p_user_id: "user-a",
+      p_transaction_id: "123",
+      p_original_transaction_id: "122",
+      p_product_id: "az.workspot.app.listing_standard",
+      p_environment: "Production",
     })
   ) throw new Error("Unexpected entitlement fields");
+});
+
+Deno.test("Supabase adapter recognizes only the specific sandbox limit error", async () => {
+  let code = "P0001";
+  let message = "sandbox_limit_reached";
+  const client = createClient("https://example.invalid", "test-service-role", {
+    global: {
+      fetch: () =>
+        Promise.resolve(
+          new Response(JSON.stringify({ code, message }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          }),
+        ),
+    },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const storage = createStorageServices(client);
+  const transaction: Transaction = {
+    transactionId: "123",
+    productId: "az.workspot.app.listing_standard",
+  };
+  for (
+    const [nextCode, nextMessage, expected] of [
+      ["P0001", "sandbox_limit_reached", true],
+      ["23505", "sandbox_limit_reached", false],
+      ["P0001", "other database error", false],
+    ] as const
+  ) {
+    code = nextCode;
+    message = nextMessage;
+    let caught: unknown;
+    try {
+      await storage.claim("user-a", transaction, "Sandbox");
+    } catch (error) {
+      caught = error;
+    }
+    if (
+      !(caught instanceof Error) ||
+      (caught instanceof SandboxLimitError) !== expected
+    ) {
+      throw new Error("Incorrect error mapping");
+    }
+  }
+});
+
+Deno.test("Supabase adapter preserves a deleted owner's ledger entry", async () => {
+  const client = createClient("https://example.invalid", "test-service-role", {
+    global: {
+      fetch: () =>
+        Promise.resolve(
+          new Response(JSON.stringify({ user_id: null }), {
+            headers: { "Content-Type": "application/json" },
+          }),
+        ),
+    },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const result = await createStorageServices(client).findOwner("123");
+  if (!result || result.userId !== null) {
+    throw new Error("Deleted owner was not retained");
+  }
+});
+
+Deno.test("Supabase adapter rejects unexpected RPC responses", async () => {
+  const client = createClient("https://example.invalid", "test-service-role", {
+    global: {
+      fetch: () =>
+        Promise.resolve(
+          new Response(JSON.stringify("unexpected"), {
+            headers: { "Content-Type": "application/json" },
+          }),
+        ),
+    },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  let rejected = false;
+  try {
+    await createStorageServices(client).claim(
+      "user-a",
+      { transactionId: "123", productId: "az.workspot.app.listing_standard" },
+      "Production",
+    );
+  } catch {
+    rejected = true;
+  }
+  if (!rejected) throw new Error("Unexpected RPC response was accepted");
 });
 
 Deno.test("Supabase adapter refuses users without an anonymous status", async () => {

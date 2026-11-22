@@ -29,14 +29,14 @@ export function createAppleServices(config: Config) {
   const verifiers = {
     Production: new SignedDataVerifier(
       [root],
-      true,
+      config.onlineChecks,
       Environment.PRODUCTION,
       config.bundleId,
       config.appId,
     ),
     Sandbox: new SignedDataVerifier(
       [root],
-      true,
+      config.onlineChecks,
       Environment.SANDBOX,
       config.bundleId,
     ),

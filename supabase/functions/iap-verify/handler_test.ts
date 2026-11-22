@@ -3,6 +3,7 @@ import {
   type Config,
   handleRequest,
   readConfig,
+  SandboxLimitError,
   type Services,
   type Transaction,
 } from "./handler.ts";
@@ -24,6 +25,7 @@ const config: Config = {
   appId: 6825255578,
   supabaseUrl: "https://example.invalid",
   serviceRoleKey: "test-service-role",
+  onlineChecks: true,
 };
 
 function setup() {
@@ -53,7 +55,8 @@ function setup() {
       );
     },
     verify: () => Promise.resolve(transaction),
-    findOwner: (id) => Promise.resolve(owners.get(id) ?? null),
+    findOwner: (id) =>
+      Promise.resolve(owners.has(id) ? { userId: owners.get(id)! } : null),
     claim: (id, purchase) => {
       const owner = owners.get(purchase.transactionId!);
       if (owner) return Promise.resolve(owner === id ? "same" : "other");
@@ -127,15 +130,9 @@ Deno.test("concurrent duplicates grant exactly one credit", async () => {
 });
 
 Deno.test("duplicate claimed by another user returns conflict", async () => {
-  const { services, transaction, owners, setUser } = setup();
+  const { services, owners, setUser } = setup();
   await handleRequest(request(), config, services);
   setUser({ id: "abcdef01-2345-4678-9abc-def012345678", isAnonymous: false });
-  await expectError(
-    await handleRequest(request(), config, services),
-    409,
-    "transaction_already_claimed",
-  );
-  transaction.appAccountToken = undefined;
   await expectError(
     await handleRequest(request(), config, services),
     409,
@@ -165,8 +162,8 @@ Deno.test("purchase policy rejects wrong bundle, product, type, environment, and
   }
 });
 
-Deno.test("account token mismatch is forbidden; absent token is accepted", async () => {
-  const { services, transaction } = setup();
+Deno.test("account token is required and mismatches are forbidden", async () => {
+  const { services, transaction, owners } = setup();
   transaction.appAccountToken = "abcdef01-2345-4678-9abc-def012345678";
   await expectError(
     await handleRequest(request(), config, services),
@@ -174,7 +171,29 @@ Deno.test("account token mismatch is forbidden; absent token is accepted", async
     "transaction_account_mismatch",
   );
   transaction.appAccountToken = undefined;
-  assertEquals((await handleRequest(request(), config, services)).status, 200);
+  await expectError(
+    await handleRequest(request(), config, services),
+    403,
+    "account_token_required",
+  );
+  assertEquals(owners.size, 0);
+  owners.set("12345", "abcdef01-2345-4678-9abc-def012345678");
+  await expectError(
+    await handleRequest(request(), config, services),
+    403,
+    "account_token_required",
+  );
+});
+
+Deno.test("a deleted owner's ledger entry is still a conflict for a mismatched account token", async () => {
+  const { services, transaction } = setup();
+  transaction.appAccountToken = "abcdef01-2345-4678-9abc-def012345678";
+  services.findOwner = () => Promise.resolve({ userId: null });
+  await expectError(
+    await handleRequest(request(), config, services),
+    409,
+    "transaction_already_claimed",
+  );
 });
 
 Deno.test("sandbox fallback only follows transaction not found", async () => {
@@ -234,10 +253,30 @@ Deno.test("missing secrets fail closed", async () => {
     );
   }
   assertEquals(readConfig((key) => values[key]), config);
+  assertEquals(
+    readConfig((key) => key === "APPLE_ONLINE_CHECKS" ? "false" : values[key])
+      ?.onlineChecks,
+    false,
+  );
+  assertEquals(
+    readConfig((key) => key === "APPLE_ONLINE_CHECKS" ? "FALSE" : values[key])
+      ?.onlineChecks,
+    true,
+  );
   await expectError(
     await handleRequest(request(), null, null),
     500,
     "server_configuration_error",
+  );
+});
+
+Deno.test("sandbox limit is returned without leaking database errors", async () => {
+  const { services } = setup();
+  services.claim = () => Promise.reject(new SandboxLimitError());
+  await expectError(
+    await handleRequest(request(), config, services),
+    429,
+    "sandbox_limit_reached",
   );
 });
 

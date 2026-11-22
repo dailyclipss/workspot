@@ -48,7 +48,9 @@ Deno.test("Apple adapter falls back only for Apple's transaction-not-found error
     appId: 6825255578,
     supabaseUrl: "https://example.invalid",
     serviceRoleKey: "test",
+    onlineChecks: true,
   });
+
   try {
     AppStoreServerAPIClient.prototype.getTransactionInfo = () =>
       Promise.reject(new APIException(404, 4040010));
@@ -82,5 +84,39 @@ Deno.test("Apple adapter falls back only for Apple's transaction-not-found error
     if (!rejected) throw new Error("Missing signed data was accepted");
   } finally {
     AppStoreServerAPIClient.prototype.getTransactionInfo = original;
+  }
+});
+
+Deno.test("online check configuration reaches both Apple verifiers", async () => {
+  const original = SignedDataVerifier.prototype.verifyAndDecodeTransaction;
+  const observed: unknown[] = [];
+  try {
+    SignedDataVerifier.prototype.verifyAndDecodeTransaction = function () {
+      observed.push(Reflect.get(this, "enableOnlineChecks"));
+      return Promise.resolve({});
+    };
+    for (const onlineChecks of [true, false]) {
+      const adapter = createAppleServices({
+        keyId: "test",
+        issuerId: "test",
+        privateKey: "test",
+        bundleId: "az.workspot.app",
+        appId: 6825255578,
+        supabaseUrl: "https://example.invalid",
+        serviceRoleKey: "test",
+        onlineChecks,
+      });
+      await adapter.verify("signed", "Production");
+      await adapter.verify("signed", "Sandbox");
+    }
+    if (
+      JSON.stringify(observed) !== JSON.stringify([true, true, false, false])
+    ) {
+      throw new Error(
+        "Online check configuration not applied to both environments",
+      );
+    }
+  } finally {
+    SignedDataVerifier.prototype.verifyAndDecodeTransaction = original;
   }
 });
