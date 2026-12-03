@@ -11,7 +11,7 @@ void main() {
     test('is disabled on native platforms', () {
       expect(paidListingsEnabledForPlatform(false), isFalse);
     });
-  })
+  });
 
   group('iap rollout flag', () {
     test('is off while the rollout constant is false', () {
