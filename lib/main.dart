@@ -5,6 +5,8 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'services/theme_service.dart';
 import 'services/app_language.dart';
+import 'config/feature_flags.dart';
+import 'services/iap_service.dart';
 import 'services/presence_service.dart';
 import 'screens/home_map_screen.dart';
 import 'widgets/legal_footer.dart';
@@ -48,6 +50,14 @@ void main() async {
     return;
   }
   runApp(const MyApp());
+  if (iapListingsEnabled) {
+    // Completes purchases interrupted by an app restart (server-verified).
+    try {
+      IapService.instance.start();
+    } catch (error) {
+      debugPrint('IAP listener failed to start: $error');
+    }
+  }
   try {
     PresenceService.instance.start();
   } catch (error) {

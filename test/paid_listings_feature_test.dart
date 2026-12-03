@@ -14,7 +14,7 @@ void main() {
   });
 
   group('iap rollout flag', () {
-    test('is off while the rollout constant is false', () {
+    test('only enables on native iOS when the rollout constant is on', () {
       expect(
         iapListingsEnabledForPlatform(false, TargetPlatform.iOS),
         kIapListingsRollout,
