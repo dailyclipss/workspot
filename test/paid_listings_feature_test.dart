@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workspot/config/feature_flags.dart';
 
@@ -9,6 +10,20 @@ void main() {
 
     test('is disabled on native platforms', () {
       expect(paidListingsEnabledForPlatform(false), isFalse);
+    });
+  })
+
+  group('iap rollout flag', () {
+    test('is off while the rollout constant is false', () {
+      expect(
+        iapListingsEnabledForPlatform(false, TargetPlatform.iOS),
+        kIapListingsRollout,
+      );
+      expect(iapListingsEnabledForPlatform(true, TargetPlatform.iOS), isFalse);
+      expect(
+        iapListingsEnabledForPlatform(false, TargetPlatform.android),
+        isFalse,
+      );
     });
   });
 }
