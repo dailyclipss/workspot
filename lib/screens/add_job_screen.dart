@@ -446,6 +446,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
       if (!error.message.contains('payment_required')) rethrow;
       final userId = client.auth.currentUser?.id;
       if (userId == null) rethrow;
+      if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
