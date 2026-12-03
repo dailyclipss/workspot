@@ -11,6 +11,7 @@ import '../models/district.dart';
 import '../config/feature_flags.dart';
 import '../services/app_language.dart';
 import '../services/geocoding_service.dart';
+import '../services/iap_service.dart';
 import '../services/job_location_resolver.dart';
 import '../services/reference_data_service.dart';
 import '../widgets/reference_pickers.dart';
@@ -430,6 +431,49 @@ class _AddJobScreenState extends State<AddJobScreen> {
     throw lastError ?? Exception('Job insert failed');
   }
 
+  /// iOS only (behind [iapListingsEnabled]): the server decides whether the
+  /// listing is free (first one) or needs a credit. When a credit is missing
+  /// the user buys one through Apple IAP and the call is retried once.
+  Future<void> _createListingViaRpc(Map<String, dynamic> jobData) async {
+    final client = Supabase.instance.client;
+    Future<void> call() => client.rpc(
+          'create_listing',
+          params: {'p_payload': jobData},
+        );
+    try {
+      await call();
+    } on PostgrestException catch (error) {
+      if (!error.message.contains('payment_required')) rethrow;
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) rethrow;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(appLang.translate('iap_credit_title')),
+          content: Text(appLang.translate('iap_credit_body')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(appLang.translate('iap_cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(appLang.translate('iap_buy')),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) {
+        throw StateError(appLang.translate('iap_not_completed'));
+      }
+      final result = await IapService.instance.buyListingCredit(userId);
+      if (result != IapResult.granted) {
+        throw StateError(appLang.translate('iap_not_completed'));
+      }
+      await call();
+    }
+  }
+
   Future<void> _submitJob() async {
     if (_selectedCategory == null || _selectedDistrict == null || _selectedSchedule == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -462,6 +506,13 @@ class _AddJobScreenState extends State<AddJobScreen> {
         if (didPublish == true) {
           Navigator.of(context).pop(true);
         }
+      } else if (iapListingsEnabled) {
+        await _createListingViaRpc(jobData);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(appLang.translate('aj_submitted_success'))),
+        );
+        Navigator.of(context).pop(true);
       } else {
         final inserted = await _insertJobWithFallback(jobData);
         if (inserted.isEmpty ||
