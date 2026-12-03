@@ -29,6 +29,7 @@ import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import '../utils/contact_utils.dart';
 import '../utils/salary_utils.dart';
+import '../services/perks_service.dart';
 import '../utils/vip_utils.dart';
 import '../widgets/language_theme_controls.dart';
 
@@ -157,10 +158,13 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     // Rebuild the sign-in/profile entry whenever the auth state changes.
     _authStateSubscription =
         supabase.Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (!kIsWeb) PerksService.instance.refresh();
       if (mounted) setState(() {});
     });
     if (!kIsWeb) {
-      _loadBannerAd();
+      // Ads are skipped for users who bought "Reklamsız".
+      PerksService.instance.noAds.addListener(_syncBannerWithPerks);
+      PerksService.instance.refresh().then((_) => _syncBannerWithPerks());
     }
     _loadUserLocation();
     _initializeJobs();
@@ -205,12 +209,27 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
   void dispose() {
     appLang.removeListener(_onLanguageChanged);
     _ref.removeListener(_onLanguageChanged);
+    PerksService.instance.noAds.removeListener(_syncBannerWithPerks);
     _bannerAd?.dispose();
     _jobsSubscription?.cancel();
     _authStateSubscription?.cancel();
     _jobsRefreshTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _syncBannerWithPerks() {
+    if (!mounted) return;
+    if (PerksService.instance.noAds.value) {
+      final ad = _bannerAd;
+      setState(() {
+        _bannerAd = null;
+        _isBannerAdLoaded = false;
+      });
+      ad?.dispose();
+    } else if (_bannerAd == null) {
+      _loadBannerAd();
+    }
   }
 
   void _loadBannerAd() {

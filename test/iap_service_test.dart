@@ -18,4 +18,17 @@ void main() {
   test('product id matches the server-side product', () {
     expect(kListingStandardProductId, 'az.workspot.app.listing_standard');
   });
+
+  test('catalog ids and which products need a listing', () {
+    expect(kAllProductIds, [
+      'az.workspot.app.listing_standard',
+      'az.workspot.app.listing_pack_3',
+      'az.workspot.app.listing_pack_10',
+      'az.workspot.app.vip_30d',
+      'az.workspot.app.remove_ads',
+    ]);
+    expect(productNeedsJob(kVip30ProductId), isTrue);
+    expect(productNeedsJob(kListingPack3ProductId), isFalse);
+    expect(productNeedsJob(kRemoveAdsProductId), isFalse);
+  });
 }

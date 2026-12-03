@@ -4,24 +4,40 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Apple consumable that grants one standard listing credit.
-const String kListingStandardProductId = 'az.workspot.app.listing_standard';
+import 'perks_service.dart';
+
+const String _prefix = 'az.workspot.app.';
+
+/// Apple product IDs. What each one grants is decided by the server
+/// (`iap-verify`), never by the app.
+const String kListingStandardProductId = '${_prefix}listing_standard';
+const String kListingPack3ProductId = '${_prefix}listing_pack_3';
+const String kListingPack10ProductId = '${_prefix}listing_pack_10';
+const String kVip30ProductId = '${_prefix}vip_30d';
+const String kRemoveAdsProductId = '${_prefix}remove_ads';
+
+/// Display order in the store.
+const List<String> kAllProductIds = [
+  kListingStandardProductId,
+  kListingPack3ProductId,
+  kListingPack10ProductId,
+  kVip30ProductId,
+  kRemoveAdsProductId,
+];
 
 const String _iapVerifyUrl =
     'https://erlguuogmrgyhuhbecny.supabase.co/functions/v1/iap-verify';
 
 enum IapResult { granted, cancelled, pending, unavailable, failed }
 
-/// Sends a StoreKit transaction ID to the server for verification.
-/// Returns true only when the server confirmed (or already holds) the credit.
-typedef IapVerifier = Future<bool> Function(String transactionId);
+/// Sends a StoreKit transaction ID (and the target listing for VIP) to the
+/// server. Returns true only when the server confirmed the grant.
+typedef IapVerifier = Future<bool> Function(String transactionId, String? jobId);
 
-/// Default verifier: POST {"transactionId"} to the `iap-verify` Edge Function.
-/// The client never grants anything itself; the server checks the signed
-/// transaction with Apple and matches `appAccountToken` to the user.
-Future<bool> verifyWithServer(String transactionId) async {
+Future<bool> verifyWithServer(String transactionId, String? jobId) async {
   final session = Supabase.instance.client.auth.currentSession;
   if (session == null) return false;
   final response = await http
@@ -31,17 +47,16 @@ Future<bool> verifyWithServer(String transactionId) async {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ${session.accessToken}',
         },
-        body: jsonEncode({'transactionId': transactionId}),
+        body: jsonEncode({
+          'transactionId': transactionId,
+          if (jobId != null) 'jobId': jobId,
+        }),
       )
       .timeout(const Duration(seconds: 30));
-  if (response.statusCode >= 200 && response.statusCode < 300) return true;
-  // 409 transaction_already_claimed by THIS user is reported as success by the
-  // server; any other 4xx/5xx means the credit was not granted.
-  return false;
+  return response.statusCode >= 200 && response.statusCode < 300;
 }
 
-/// Pure decision helper (unit-tested): which purchase states mean the server
-/// must be asked, and which finish the flow without a claim.
+/// Pure decision helper (unit-tested).
 enum IapAction { verify, wait, cancel, fail }
 
 IapAction actionForStatus(PurchaseStatus status) {
@@ -58,7 +73,10 @@ IapAction actionForStatus(PurchaseStatus status) {
   }
 }
 
-/// Apple in-app purchase flow for listing credits (iOS only).
+/// True for products that must be bought for one specific listing.
+bool productNeedsJob(String productId) => productId == kVip30ProductId;
+
+/// Apple in-app purchases (iOS only).
 class IapService {
   IapService({InAppPurchase? iap, IapVerifier? verifier})
       : _iap = iap ?? InAppPurchase.instance,
@@ -71,8 +89,8 @@ class IapService {
   StreamSubscription<List<PurchaseDetails>>? _sub;
   Completer<IapResult>? _active;
 
-  /// Start listening for transaction updates. Call once after login so that
-  /// interrupted purchases are completed on next launch.
+  /// Start listening for transaction updates. Call once at launch so that
+  /// interrupted purchases are completed on the next start.
   void start() {
     _sub ??= _iap.purchaseStream.listen(
       _onUpdates,
@@ -85,25 +103,54 @@ class IapService {
     _sub = null;
   }
 
-  /// Buys one listing credit for [userId] (must be the Supabase user UUID; it
-  /// is sent as StoreKit `appAccountToken`, which the server requires).
+  /// Products that exist in App Store Connect and are on sale. Anything Apple
+  /// does not return is simply not shown.
+  Future<List<ProductDetails>> loadProducts() async {
+    if (!await _iap.isAvailable()) return const [];
+    final response = await _iap.queryProductDetails(kAllProductIds.toSet());
+    final list = response.productDetails.toList()
+      ..sort((a, b) => kAllProductIds
+          .indexOf(a.id)
+          .compareTo(kAllProductIds.indexOf(b.id)));
+    return list;
+  }
+
+  /// Convenience used by the listing form: buys one single-listing credit.
   Future<IapResult> buyListingCredit(String userId) async {
+    final products = await loadProducts();
+    final match = products.where((p) => p.id == kListingStandardProductId);
+    if (match.isEmpty) return IapResult.unavailable;
+    return buy(match.first, userId);
+  }
+
+  /// [userId] must be the Supabase user UUID (sent as StoreKit
+  /// `appAccountToken`, which the server requires). [jobId] is required for VIP.
+  Future<IapResult> buy(
+    ProductDetails product,
+    String userId, {
+    String? jobId,
+  }) async {
     if (_active != null) return IapResult.pending;
-    if (!await _iap.isAvailable()) return IapResult.unavailable;
-    final details = await _iap.queryProductDetails({kListingStandardProductId});
-    if (details.productDetails.isEmpty) return IapResult.unavailable;
+    if (productNeedsJob(product.id) && jobId == null) return IapResult.failed;
 
     start();
+    if (productNeedsJob(product.id)) {
+      // Survives an app restart between payment and server confirmation.
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pendingJobKey(product.id), jobId!);
+    }
+
     final completer = _active = Completer<IapResult>();
     try {
-      final started = await _iap.buyConsumable(
-        purchaseParam: Sk2PurchaseParam(
-          productDetails: details.productDetails.first,
-          // in_app_purchase_storekit forwards applicationUserName to StoreKit 2
-          // as the appAccountToken, which must be the user UUID.
-          applicationUserName: userId.toLowerCase(),
-        ),
+      // in_app_purchase_storekit forwards applicationUserName to StoreKit 2
+      // as the appAccountToken, which must be the user UUID.
+      final param = Sk2PurchaseParam(
+        productDetails: product,
+        applicationUserName: userId.toLowerCase(),
       );
+      final started = product.id == kRemoveAdsProductId
+          ? await _iap.buyNonConsumable(purchaseParam: param)
+          : await _iap.buyConsumable(purchaseParam: param);
       if (!started) _finish(IapResult.failed);
     } catch (_) {
       _finish(IapResult.failed);
@@ -117,16 +164,39 @@ class IapService {
     );
   }
 
+  /// Re-delivers past non-consumable purchases (Reklamsız) after a reinstall
+  /// or on a new device; each one is verified by the server again.
+  Future<void> restorePurchases() async {
+    start();
+    await _iap.restorePurchases();
+  }
+
+  static String _pendingJobKey(String productId) => 'iap_pending_job_$productId';
+
+  Future<String?> _pendingJob(String productId) async {
+    if (!productNeedsJob(productId)) return null;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_pendingJobKey(productId));
+  }
+
+  Future<void> _clearPendingJob(String productId) async {
+    if (!productNeedsJob(productId)) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pendingJobKey(productId));
+  }
+
   Future<void> _onUpdates(List<PurchaseDetails> updates) async {
     for (final p in updates) {
-      if (p.productID != kListingStandardProductId) continue;
+      if (!kAllProductIds.contains(p.productID)) continue;
       switch (actionForStatus(p.status)) {
         case IapAction.wait:
           break;
         case IapAction.cancel:
+          await _clearPendingJob(p.productID);
           if (p.pendingCompletePurchase) await _iap.completePurchase(p);
           _finish(IapResult.cancelled);
         case IapAction.fail:
+          await _clearPendingJob(p.productID);
           if (p.pendingCompletePurchase) await _iap.completePurchase(p);
           _finish(IapResult.failed);
         case IapAction.verify:
@@ -134,12 +204,16 @@ class IapService {
           var ok = false;
           if (id != null && id.isNotEmpty) {
             try {
-              ok = await _verifier(id);
+              ok = await _verifier(id, await _pendingJob(p.productID));
             } catch (_) {}
           }
           // Only finish (consume) the transaction after the server granted
-          // the credit; otherwise StoreKit re-delivers it for another try.
-          if (ok && p.pendingCompletePurchase) await _iap.completePurchase(p);
+          // it; otherwise StoreKit re-delivers it for another try.
+          if (ok) {
+            await _clearPendingJob(p.productID);
+            if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+            unawaited(PerksService.instance.refresh());
+          }
           _finish(ok ? IapResult.granted : IapResult.failed);
       }
     }

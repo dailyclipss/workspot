@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:typed_data';
 import '../config/admin_gate.dart';
+import '../config/feature_flags.dart';
+import 'store_screen.dart';
 import '../services/app_language.dart';
 import '../services/admin_auth_service.dart';
 import '../utils/salary_utils.dart';
@@ -531,6 +533,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   Divider(color: _line),
+
+                  if (iapListingsEnabled) ...[
+                    ListTile(
+                      leading: const Icon(Icons.shopping_bag_rounded,
+                          color: Color(0xFF38BDF8)),
+                      title: Text(appLang.translate('store_title'),
+                          style: TextStyle(
+                              color: _text,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14)),
+                      onTap: () {
+                        final navigator = Navigator.of(this.context);
+                        Navigator.pop(context);
+                        navigator.push(
+                          MaterialPageRoute(builder: (_) => const StoreScreen()),
+                        );
+                      },
+                    ),
+                    Divider(color: _line),
+                  ],
 
                   if (_isAdminUser) ...[
                     ListTile(

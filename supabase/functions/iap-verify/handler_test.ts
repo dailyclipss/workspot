@@ -2,6 +2,7 @@ import {
   type AppleEnvironment,
   type Config,
   handleRequest,
+  JobNotEligibleError,
   readConfig,
   SandboxLimitError,
   type Services,
@@ -352,4 +353,103 @@ Deno.test("a failed count can be retried without granting another credit", async
     already_processed: true,
   });
   assertEquals(owners.size, 1);
+});
+
+const jobId = "11111111-2222-4333-8444-555555555555";
+
+Deno.test("catalog products are granted through claimProduct", async () => {
+  const ctx = setup();
+  const grants: unknown[] = [];
+  const services: Services = {
+    ...ctx.services,
+    claimProduct: (_user, _tx, _env, grant, job) => {
+      grants.push([grant, job]);
+      return Promise.resolve("new");
+    },
+  };
+
+  ctx.transaction.productId = "az.workspot.app.listing_pack_3";
+  let response = await handleRequest(request({ transactionId: "12345", jobId }), config, services);
+  assertEquals(await response.json(), { ok: true, kind: "credits", already_processed: false });
+
+  ctx.transaction.productId = "az.workspot.app.listing_pack_10";
+  await handleRequest(request(), config, services);
+
+  ctx.transaction.productId = "az.workspot.app.vip_30d";
+  response = await handleRequest(request({ transactionId: "12345", jobId }), config, services);
+  assertEquals(await response.json(), { ok: true, kind: "vip", already_processed: false });
+
+  ctx.transaction.productId = "az.workspot.app.remove_ads";
+  ctx.transaction.type = "Non-Consumable";
+  response = await handleRequest(request(), config, services);
+  assertEquals(await response.json(), { ok: true, kind: "no_ads", already_processed: false });
+
+  assertEquals(grants, [
+    [{ kind: "credits", credits: 3 }, null],
+    [{ kind: "credits", credits: 10 }, null],
+    [{ kind: "vip", days: 30 }, jobId],
+    [{ kind: "no_ads" }, null],
+  ]);
+});
+
+Deno.test("VIP needs a valid job id and the right product type", async () => {
+  const ctx = setup();
+  const services: Services = {
+    ...ctx.services,
+    claimProduct: () => Promise.resolve("new"),
+  };
+  ctx.transaction.productId = "az.workspot.app.vip_30d";
+  await expectError(await handleRequest(request(), config, services), 400, "job_id_required");
+  await expectError(
+    await handleRequest(request({ transactionId: "12345", jobId: "nope" }), config, services),
+    400,
+    "invalid_job_id",
+  );
+
+  ctx.transaction.productId = "az.workspot.app.remove_ads";
+  await expectError(await handleRequest(request(), config, services), 403, "invalid_purchase");
+});
+
+Deno.test("catalog purchases keep the account, duplicate and error rules", async () => {
+  const ctx = setup();
+  ctx.transaction.productId = "az.workspot.app.vip_30d";
+  const body = { transactionId: "12345", jobId };
+  const base: Services = { ...ctx.services };
+
+  await expectError(
+    await handleRequest(request(body), config, { ...base, claimProduct: () => Promise.resolve("other") }),
+    409,
+    "transaction_already_claimed",
+  );
+  await expectError(
+    await handleRequest(request(body), config, {
+      ...base,
+      claimProduct: () => Promise.reject(new JobNotEligibleError()),
+    }),
+    403,
+    "job_not_eligible",
+  );
+  await expectError(
+    await handleRequest(request(body), config, {
+      ...base,
+      claimProduct: () => Promise.reject(new SandboxLimitError()),
+    }),
+    429,
+    "sandbox_limit_reached",
+  );
+  await expectError(
+    await handleRequest(request(body), config, {
+      ...base,
+      claimProduct: () => Promise.reject(new Error("db down")),
+    }),
+    500,
+    "entitlement_error",
+  );
+
+  ctx.transaction.appAccountToken = "99999999-89ab-4cde-8123-456789abcdef";
+  await expectError(
+    await handleRequest(request(body), config, { ...base, claimProduct: () => Promise.resolve("new") }),
+    403,
+    "transaction_account_mismatch",
+  );
 });

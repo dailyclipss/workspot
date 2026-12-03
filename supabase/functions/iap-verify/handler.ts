@@ -40,6 +40,41 @@ export function readConfig(
 }
 
 export class SandboxLimitError extends Error {}
+export class JobNotEligibleError extends Error {}
+
+export type ProductGrant =
+  | { kind: "credits"; credits: number }
+  | { kind: "vip"; days: number }
+  | { kind: "no_ads" };
+
+export interface Product {
+  type: "Consumable" | "Non-Consumable";
+  grant: ProductGrant;
+}
+
+const APP = "az.workspot.app.";
+export const LISTING_STANDARD = APP + "listing_standard";
+
+/** Server-side source of truth: what each Apple product grants. */
+export const PRODUCTS: Record<string, Product> = {
+  [LISTING_STANDARD]: {
+    type: "Consumable",
+    grant: { kind: "credits", credits: 1 },
+  },
+  [APP + "listing_pack_3"]: {
+    type: "Consumable",
+    grant: { kind: "credits", credits: 3 },
+  },
+  [APP + "listing_pack_10"]: {
+    type: "Consumable",
+    grant: { kind: "credits", credits: 10 },
+  },
+  [APP + "vip_30d"]: { type: "Consumable", grant: { kind: "vip", days: 30 } },
+  [APP + "remove_ads"]: { type: "Non-Consumable", grant: { kind: "no_ads" } },
+};
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface Transaction {
   transactionId?: string;
@@ -68,6 +103,14 @@ export interface Services {
     environment: AppleEnvironment,
   ): Promise<"new" | "same" | "other">;
   countAvailable(userId: string): Promise<number>;
+  /** Grants a catalog product other than the single listing credit. */
+  claimProduct?(
+    userId: string,
+    transaction: Transaction,
+    environment: AppleEnvironment,
+    grant: ProductGrant,
+    jobId: string | null,
+  ): Promise<"new" | "same" | "other">;
 }
 
 const corsHeaders = {
@@ -127,6 +170,12 @@ export async function handleRequest(
     typeof transactionId !== "string" ||
     !/^[0-9]{1,64}$/.test(transactionId)
   ) return error(400, "invalid_transaction_id");
+  const rawJobId = (body as { jobId?: unknown }).jobId;
+  if (
+    rawJobId !== undefined && rawJobId !== null &&
+    (typeof rawJobId !== "string" || !UUID_PATTERN.test(rawJobId))
+  ) return error(400, "invalid_job_id");
+  const jobId = typeof rawJobId === "string" ? rawJobId : null;
 
   let environment: AppleEnvironment = "Production";
   let signed: string | null;
@@ -152,10 +201,13 @@ export async function handleRequest(
   if (transaction.transactionId !== transactionId) {
     return error(502, "invalid_apple_response");
   }
+  const product = typeof transaction.productId === "string" &&
+      Object.hasOwn(PRODUCTS, transaction.productId)
+    ? PRODUCTS[transaction.productId]
+    : undefined;
   if (
     transaction.bundleId !== config.bundleId ||
-    transaction.productId !== "az.workspot.app.listing_standard" ||
-    transaction.type !== "Consumable" ||
+    !product || transaction.type !== product.type ||
     transaction.environment !== environment ||
     transaction.revocationDate !== undefined
   ) return error(403, "invalid_purchase");
@@ -179,6 +231,36 @@ export async function handleRequest(
       return error(500, "entitlement_error");
     }
     return error(403, "transaction_account_mismatch");
+  }
+
+  if (transaction.productId !== LISTING_STANDARD) {
+    const grant = product!.grant;
+    if (grant.kind === "vip" && !jobId) return error(400, "job_id_required");
+    if (!services.claimProduct) return error(500, "server_configuration_error");
+    try {
+      const result = await services.claimProduct(
+        user.id,
+        transaction,
+        environment,
+        grant,
+        grant.kind === "vip" ? jobId : null,
+      );
+      if (result === "other") return error(409, "transaction_already_claimed");
+      return json(200, {
+        ok: true,
+        kind: grant.kind,
+        already_processed: result === "same",
+      });
+    } catch (failure) {
+      if (failure instanceof SandboxLimitError) {
+        return error(429, "sandbox_limit_reached");
+      }
+      if (failure instanceof JobNotEligibleError) {
+        return error(403, "job_not_eligible");
+      }
+      console.error("IAP product grant failed");
+      return error(500, "entitlement_error");
+    }
   }
 
   try {
