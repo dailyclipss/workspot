@@ -99,7 +99,9 @@ class IapService {
       final started = await _iap.buyConsumable(
         purchaseParam: Sk2PurchaseParam(
           productDetails: details.productDetails.first,
-          appAccountToken: userId.toLowerCase(),
+          // in_app_purchase_storekit forwards applicationUserName to StoreKit 2
+          // as the appAccountToken, which must be the user UUID.
+          applicationUserName: userId.toLowerCase(),
         ),
       );
       if (!started) _finish(IapResult.failed);
