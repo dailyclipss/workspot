@@ -3,6 +3,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/app_language.dart';
+import '../widgets/fade_slide_in.dart';
 import '../services/iap_service.dart';
 import '../services/perks_service.dart';
 
@@ -156,22 +157,162 @@ class _StoreScreenState extends State<StoreScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  IconData _iconFor(String id) {
+    switch (id) {
+      case kListingStandardProductId:
+        return Icons.add_business_rounded;
+      case kListingPack3ProductId:
+        return Icons.layers_rounded;
+      case kListingPack10ProductId:
+        return Icons.inventory_2_rounded;
+      case kVip30ProductId:
+        return Icons.workspace_premium_rounded;
+      case kRemoveAdsProductId:
+        return Icons.block_rounded;
+      default:
+        return Icons.shopping_bag_rounded;
+    }
+  }
+
   Widget _tile(ProductDetails p) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     final owned =
         p.id == kRemoveAdsProductId && PerksService.instance.noAds.value;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(p.description),
-        trailing: owned
-            ? Text(appLang.translate('store_active'),
-                style: const TextStyle(
-                    color: Colors.green, fontWeight: FontWeight.bold))
-            : FilledButton(
-                onPressed: _busy ? null : () => _buy(p),
-                child: Text(p.price),
+    final isVip = p.id == kVip30ProductId;
+    final accent = isVip ? const Color(0xFFF59E0B) : scheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(_iconFor(p.id), color: accent, size: 26),
               ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      p.title,
+                      style: text.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    if (p.description.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        p.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (owned)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    appLang.translate('store_active'),
+                    style: const TextStyle(
+                      color: Color(0xFF059669),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                )
+              else
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  onPressed: _busy ? null : () => _buy(p),
+                  child: Text(p.price),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _balanceCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withOpacity(0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.18),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.layers_rounded,
+                color: Colors.white, size: 26),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appLang.translate('store_balance'),
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.85),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$_credits',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -182,31 +323,35 @@ class _StoreScreenState extends State<StoreScreen> {
       appBar: AppBar(title: Text(appLang.translate('store_title'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    '${appLang.translate('store_balance')}: $_credits',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 16),
+          : Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      _balanceCard(),
+                      const SizedBox(height: 20),
+                      if (_products.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Text(appLang.translate('store_empty'),
+                              textAlign: TextAlign.center),
+                        )
+                      else
+                        for (var i = 0; i < _products.length; i++)
+                          FadeSlideIn(index: i, child: _tile(_products[i])),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: _busy ? null : _restore,
+                        icon: const Icon(Icons.restore_rounded, size: 18),
+                        label: Text(appLang.translate('store_restore')),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  if (_products.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 32),
-                      child: Text(appLang.translate('store_empty'),
-                          textAlign: TextAlign.center),
-                    )
-                  else
-                    for (final p in _products) _tile(p),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _busy ? null : _restore,
-                    child: Text(appLang.translate('store_restore')),
-                  ),
-                ],
+                ),
               ),
             ),
     );

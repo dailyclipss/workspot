@@ -33,12 +33,9 @@ class _SavedJobsScreenState extends State<SavedJobsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Bəyənilən İşlər', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: const Text('Bəyənilən İşlər'),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
       ),
       body: _savedJobs.isEmpty
           ? Center(

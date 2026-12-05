@@ -61,12 +61,9 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Müraciətlərim', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: const Text('Müraciətlərim'),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

@@ -32,10 +32,8 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.companyName, style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: Text(widget.companyName),
         elevation: 1,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
       ),
       body: Column(
         children: [
@@ -66,7 +64,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           Container(
             padding: const EdgeInsets.all(12),
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: Row(
               children: [
                 Expanded(
@@ -75,6 +73,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     decoration: const InputDecoration(
                       hintText: 'Mesajınızı yazın...',
                       border: InputBorder.none,
+                      filled: false,
                     ),
                   ),
                 ),

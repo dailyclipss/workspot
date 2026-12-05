@@ -79,12 +79,9 @@ class _EmployerDashboardScreenState extends State<EmployerDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('İşəgötürən Paneli', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: const Text('İşəgötürən Paneli'),
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -122,7 +119,7 @@ class _EmployerDashboardScreenState extends State<EmployerDashboardScreen> {
                                 Expanded(
                                   child: Text(
                                     job['title'] ?? 'Vakansiya',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                   ),
                                 ),
                                 Container(
