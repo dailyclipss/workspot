@@ -47,7 +47,10 @@ class GeocodingService {
         final lng = double.tryParse(item['lon']?.toString() ?? '');
         if (lat == null || lng == null) continue;
         results.add(AddressSuggestion(
-          displayName: item['display_name']?.toString() ?? text,
+          displayName: _shortName(
+            item['address'],
+            item['display_name']?.toString() ?? text,
+          ),
           latitude: lat,
           longitude: lng,
           district: _districtOf(item['address']),
@@ -75,7 +78,10 @@ class GeocodingService {
       final data = jsonDecode(response.body);
       if (data is! Map || data['display_name'] == null) return null;
       return AddressSuggestion(
-        displayName: data['display_name'].toString(),
+        displayName: _shortName(
+          data['address'],
+          data['display_name'].toString(),
+        ),
         latitude: lat,
         longitude: lng,
         district: _districtOf(data['address']),
@@ -84,6 +90,58 @@ class GeocodingService {
       debugPrint('GeocodingService.reverse failed: $e');
       return null;
     }
+  }
+
+  /// "Mahir Əmirov küç. 36, Bakıxanov, Sabunçu" instead of the full
+  /// OpenStreetMap string with postal code and country.
+  static String _shortName(dynamic address, String fallback) {
+    String pick(Map a, List<String> keys) {
+      for (final key in keys) {
+        final value = a[key]?.toString().trim();
+        if (value != null && value.isNotEmpty) return value;
+      }
+      return '';
+    }
+
+    final parts = <String>[];
+    void add(String value) {
+      final v = value.trim();
+      if (v.isEmpty) return;
+      final lower = v.toLowerCase();
+      if (parts.any((p) => p.toLowerCase() == lower)) return;
+      parts.add(v);
+    }
+
+    if (address is Map) {
+      final road = pick(address, const [
+        'road',
+        'pedestrian',
+        'footway',
+        'path',
+        'residential',
+      ]);
+      final house = pick(address, const ['house_number']);
+      final place = pick(address, const [
+        'amenity',
+        'shop',
+        'building',
+        'tourism',
+        'office',
+        'leisure',
+      ]);
+      if (road.isNotEmpty) {
+        add(house.isEmpty ? road : '$road $house');
+      } else {
+        add(place);
+      }
+      add(pick(address, const ['neighbourhood', 'quarter', 'suburb', 'village']));
+      add(_districtOf(address) ?? '');
+      if (parts.length < 2) {
+        add(pick(address, const ['city', 'town', 'municipality', 'county']));
+      }
+    }
+    if (parts.isNotEmpty) return parts.take(3).join(', ');
+    return fallback.split(',').map((e) => e.trim()).take(3).join(', ');
   }
 
   static String? _districtOf(dynamic address) {

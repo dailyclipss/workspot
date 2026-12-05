@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -68,7 +69,11 @@ class _PhoneAuthBottomSheetState extends State<_PhoneAuthBottomSheet> {
   }
 
   Future<void> _sendCode() async {
-    final digits = _phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    var digits = _phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    // The +994 prefix is shown in the field; accept a leading 0 (050...) too.
+    if (digits.length == 10 && digits.startsWith('0')) {
+      digits = digits.substring(1);
+    }
     final normalizedDigits = digits.length == 9
         ? '994$digits'
         : digits.length == 12 && digits.startsWith('994')
@@ -182,6 +187,10 @@ class _PhoneAuthBottomSheetState extends State<_PhoneAuthBottomSheet> {
                     controller: _isOtpSent ? _otpController : _phoneController,
                     keyboardType:
                         _isOtpSent ? TextInputType.number : TextInputType.phone,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(_isOtpSent ? 6 : 12),
+                    ],
                     maxLength: _isOtpSent ? 6 : null,
                     textAlign: _isOtpSent ? TextAlign.center : TextAlign.start,
                     style: TextStyle(
@@ -192,9 +201,26 @@ class _PhoneAuthBottomSheetState extends State<_PhoneAuthBottomSheet> {
                       letterSpacing: _isOtpSent ? 8 : 0,
                     ),
                     decoration: InputDecoration(
-                      hintText: _isOtpSent
-                          ? '123456'
-                          : appLang.translate('auth_phone_placeholder'),
+                      hintText: _isOtpSent ? '123456' : '50 000 00 00',
+                      // prefixIcon (not prefixText) so +994 stays visible
+                      // even before the field is focused.
+                      prefixIcon: _isOtpSent
+                          ? null
+                          : const Padding(
+                              padding: EdgeInsets.only(left: 16, right: 8),
+                              child: Text(
+                                '+994',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 0,
+                        minHeight: 0,
+                      ),
                       hintStyle: const TextStyle(color: Colors.grey),
                       counterText: '',
                       filled: true,

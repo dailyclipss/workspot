@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show Factory;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
@@ -17,10 +19,25 @@ import '../services/reference_data_service.dart';
 import '../widgets/reference_pickers.dart';
 import '../utils/salary_utils.dart';
 import '../core/services/location_service.dart';
+import '../widgets/listing_payment_sheet.dart';
 import '../widgets/location_pin_marker.dart';
 import 'job_payment_screen.dart';
+import 'location_picker_screen.dart';
 
 typedef LatLng = gmaps.LatLng;
+
+/// Muted dark Google Maps style used when the app is in dark mode.
+const String _darkMapStyle = '''[
+  {"elementType":"geometry","stylers":[{"color":"#1d2433"}]},
+  {"elementType":"labels.text.fill","stylers":[{"color":"#9aa7bd"}]},
+  {"elementType":"labels.text.stroke","stylers":[{"color":"#1d2433"}]},
+  {"featureType":"poi","stylers":[{"visibility":"off"}]},
+  {"featureType":"transit","stylers":[{"visibility":"off"}]},
+  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#2c3650"}]},
+  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#3a4767"}]},
+  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#0e1626"}]},
+  {"featureType":"landscape","elementType":"geometry","stylers":[{"color":"#192031"}]}
+]''';
 
 class AddJobScreen extends StatefulWidget {
   const AddJobScreen({super.key});
@@ -145,6 +162,22 @@ class _AddJobScreenState extends State<AddJobScreen> {
       _isSearchingAddress = false;
     });
     _reverseGeocode(point);
+  }
+
+  Future<void> _openFullScreenPicker() async {
+    final picked = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => LocationPickerScreen(
+          initial: _selectedLocation,
+          darkStyle: _darkMapStyle,
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _onMapTap(picked);
+    _mapController
+        ?.animateCamera(gmaps.CameraUpdate.newLatLngZoom(picked, 16.5));
   }
 
   Future<void> _goToMyLocation() async {
@@ -447,29 +480,30 @@ class _AddJobScreenState extends State<AddJobScreen> {
       final userId = client.auth.currentUser?.id;
       if (userId == null) rethrow;
       if (!mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(appLang.translate('iap_credit_title')),
-          content: Text(appLang.translate('iap_credit_body')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(appLang.translate('iap_cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(appLang.translate('iap_buy')),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) {
-        throw StateError(appLang.translate('iap_not_completed'));
+      String? price;
+      try {
+        final products = await IapService.instance.loadProducts();
+        for (final p in products) {
+          if (p.id == kListingStandardProductId) price = p.price;
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      final confirmed = await showListingPaymentSheet(context, price: price);
+      if (!confirmed) {
+        throw ListingNotSubmitted(appLang.translate('iap_cancelled'));
       }
       final result = await IapService.instance.buyListingCredit(userId);
-      if (result != IapResult.granted) {
-        throw StateError(appLang.translate('iap_not_completed'));
+      switch (result) {
+        case IapResult.granted:
+          break;
+        case IapResult.cancelled:
+          throw ListingNotSubmitted(appLang.translate('iap_cancelled'));
+        case IapResult.pending:
+          throw ListingNotSubmitted(appLang.translate('iap_pending'));
+        case IapResult.unavailable:
+          throw ListingNotSubmitted(appLang.translate('iap_unavailable'));
+        case IapResult.failed:
+          throw ListingNotSubmitted(appLang.translate('iap_not_completed'));
       }
       await call();
     }
@@ -526,6 +560,11 @@ class _AddJobScreenState extends State<AddJobScreen> {
         );
         Navigator.of(context).pop(true);
       }
+    } on ListingNotSubmitted catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
     } catch (error) {
       final errorMessage = error.toString().trim().isEmpty ? _extractInsertErrorMessage(error) : error.toString();
       if (!mounted) return;
@@ -551,7 +590,11 @@ class _AddJobScreenState extends State<AddJobScreen> {
         foregroundColor: scheme.onSurface,
         elevation: 0.5,
       ),
-      body: SingleChildScrollView(
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
@@ -824,26 +867,97 @@ class _AddJobScreenState extends State<AddJobScreen> {
                     ),
                   const SizedBox(height: 12),
                   Container(
-                    height: 240,
+                    height: 300,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFF2563EB).withOpacity(0.2)),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: gmaps.GoogleMap(
-                      initialCameraPosition: const gmaps.CameraPosition(
-                        target: _defaultLocation,
-                        zoom: 13.8,
-                      ),
-                      onMapCreated: (controller) {
-                        _mapController = controller;
-                      },
-                      onTap: _onMapTap,
-                      markers: _locationMarkers,
-                      myLocationButtonEnabled: false,
-                      zoomControlsEnabled: false,
-                      mapToolbarEnabled: false,
-                      compassEnabled: false,
+                    child: Stack(
+                      children: [
+                        gmaps.GoogleMap(
+                          initialCameraPosition: const gmaps.CameraPosition(
+                            target: _defaultLocation,
+                            zoom: 13.8,
+                          ),
+                          style: Theme.of(context).brightness == Brightness.dark
+                              ? _darkMapStyle
+                              : null,
+                          onMapCreated: (controller) {
+                            _mapController = controller;
+                          },
+                          onTap: _onMapTap,
+                          markers: _locationMarkers,
+                          myLocationButtonEnabled: false,
+                          zoomControlsEnabled: false,
+                          mapToolbarEnabled: false,
+                          compassEnabled: false,
+                          // Let the map pan inside the scrolling form.
+                          gestureRecognizers: {
+                            Factory<OneSequenceGestureRecognizer>(
+                              () => EagerGestureRecognizer(),
+                            ),
+                          },
+                        ),
+                        Positioned(
+                          top: 10,
+                          left: 10,
+                          right: 10,
+                          child: IgnorePointer(
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surface
+                                      .withOpacity(0.92),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.touch_app_rounded,
+                                        size: 15,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        appLang.translate('map_tap_hint'),
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 10,
+                          bottom: 10,
+                          child: Material(
+                            color: Theme.of(context).colorScheme.surface,
+                            shape: const CircleBorder(),
+                            elevation: 3,
+                            child: IconButton(
+                              tooltip: appLang.translate('location_section'),
+                              icon: const Icon(Icons.open_in_full_rounded),
+                              onPressed: _openFullScreenPicker,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -897,6 +1011,8 @@ class _AddJobScreenState extends State<AddJobScreen> {
               ),
             ],
           ),
+        ),
+      ),
         ),
       ),
     );
@@ -1001,4 +1117,13 @@ class _AzerbaijanPhoneFormatter extends TextInputFormatter {
       selection: TextSelection.collapsed(offset: text.length),
     );
   }
+}
+
+/// The purchase flow ended without a listing; [message] is already localized.
+class ListingNotSubmitted implements Exception {
+  const ListingNotSubmitted(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
 }
