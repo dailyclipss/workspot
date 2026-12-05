@@ -5,4 +5,4 @@ project_id = "workspot"
 verify_jwt = false
 
 [functions.iap-verify]
-verify_jwt = true
+verify_jwt = false

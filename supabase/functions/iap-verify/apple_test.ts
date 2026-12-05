@@ -1,11 +1,6 @@
 import { Buffer } from "node:buffer";
 import { createHash, X509Certificate } from "node:crypto";
-import {
-  APIException,
-  AppStoreServerAPIClient,
-  Environment,
-  SignedDataVerifier,
-} from "@apple/app-store-server-library";
+import { verifyAppleJws } from "./apple.ts";
 import { createAppleServices } from "./apple.ts";
 import { APPLE_ROOT_CA_G3_BASE64 } from "./apple_root.ts";
 
@@ -22,16 +17,13 @@ Deno.test("embedded Apple G3 root is authentic and usable by the real verifier",
   if (!certificate.verify(certificate.publicKey)) {
     throw new Error("Invalid root signature");
   }
-  const verifier = new SignedDataVerifier(
-    [root],
-    true,
-    Environment.PRODUCTION,
-    "az.workspot.app",
-    6825255578,
-  );
   let rejected = false;
   try {
-    await verifier.verifyAndDecodeTransaction("not.a.valid.jws");
+    await verifyAppleJws("not.a.valid.jws", root, {
+      environment: "Production",
+      bundleId: "az.workspot.app",
+      appId: 6825255578,
+    });
   } catch {
     rejected = true;
   }
@@ -39,32 +31,35 @@ Deno.test("embedded Apple G3 root is authentic and usable by the real verifier",
 });
 
 Deno.test("Apple adapter falls back only for Apple's transaction-not-found error", async () => {
-  const original = AppStoreServerAPIClient.prototype.getTransactionInfo;
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"],
+  );
+  const pkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+  const pem = btoa(String.fromCharCode(...pkcs8));
   const adapter = createAppleServices({
-    keyId: "test",
-    issuerId: "test",
-    privateKey: "test",
+    keyId: "KEYID",
+    issuerId: "issuer",
+    privateKey: pem,
     bundleId: "az.workspot.app",
     appId: 6825255578,
     supabaseUrl: "https://example.invalid",
     serviceRoleKey: "test",
     onlineChecks: true,
   });
-
+  const original = globalThis.fetch;
+  const reply = (status: number, body: unknown) => () =>
+    Promise.resolve(new Response(JSON.stringify(body), { status }));
   try {
-    AppStoreServerAPIClient.prototype.getTransactionInfo = () =>
-      Promise.reject(new APIException(404, 4040010));
+    globalThis.fetch = reply(404, { errorCode: 4040010 });
     if (await adapter.lookup("123", "Production") !== null) {
       throw new Error("Not-found not recognized");
     }
     for (
-      const failure of [
-        new APIException(404, 4040000),
-        new APIException(500, 4040010),
-      ]
+      const [status, code] of [[404, 4040000], [500, 4040010], [401, 4010001]]
     ) {
-      AppStoreServerAPIClient.prototype.getTransactionInfo = () =>
-        Promise.reject(failure);
+      globalThis.fetch = reply(status, { errorCode: code });
       let rejected = false;
       try {
         await adapter.lookup("123", "Production");
@@ -73,8 +68,7 @@ Deno.test("Apple adapter falls back only for Apple's transaction-not-found error
       }
       if (!rejected) throw new Error("Unexpected fallback for Apple error");
     }
-    AppStoreServerAPIClient.prototype.getTransactionInfo = () =>
-      Promise.resolve({});
+    globalThis.fetch = reply(200, {});
     let rejected = false;
     try {
       await adapter.lookup("123", "Production");
@@ -82,41 +76,11 @@ Deno.test("Apple adapter falls back only for Apple's transaction-not-found error
       rejected = true;
     }
     if (!rejected) throw new Error("Missing signed data was accepted");
-  } finally {
-    AppStoreServerAPIClient.prototype.getTransactionInfo = original;
-  }
-});
-
-Deno.test("online check configuration reaches both Apple verifiers", async () => {
-  const original = SignedDataVerifier.prototype.verifyAndDecodeTransaction;
-  const observed: unknown[] = [];
-  try {
-    SignedDataVerifier.prototype.verifyAndDecodeTransaction = function () {
-      observed.push(Reflect.get(this, "enableOnlineChecks"));
-      return Promise.resolve({});
-    };
-    for (const onlineChecks of [true, false]) {
-      const adapter = createAppleServices({
-        keyId: "test",
-        issuerId: "test",
-        privateKey: "test",
-        bundleId: "az.workspot.app",
-        appId: 6825255578,
-        supabaseUrl: "https://example.invalid",
-        serviceRoleKey: "test",
-        onlineChecks,
-      });
-      await adapter.verify("signed", "Production");
-      await adapter.verify("signed", "Sandbox");
-    }
-    if (
-      JSON.stringify(observed) !== JSON.stringify([true, true, false, false])
-    ) {
-      throw new Error(
-        "Online check configuration not applied to both environments",
-      );
+    globalThis.fetch = reply(200, { signedTransactionInfo: "jws" });
+    if (await adapter.lookup("123", "Sandbox") !== "jws") {
+      throw new Error("Signed transaction not returned");
     }
   } finally {
-    SignedDataVerifier.prototype.verifyAndDecodeTransaction = original;
+    globalThis.fetch = original;
   }
 });

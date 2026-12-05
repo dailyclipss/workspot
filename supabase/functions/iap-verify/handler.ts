@@ -11,6 +11,18 @@ export interface Config {
   onlineChecks: boolean;
 }
 
+// Secrets pasted into a dashboard often lose their line breaks or gain
+// literal "\\n" sequences; rebuild a canonical PEM from the base64 body.
+export function normalizePem(raw: string): string {
+  const body = raw
+    .replace(/\\n/g, "\n")
+    .replace(/-----[A-Z ]+-----/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "");
+  if (!body) return raw;
+  const lines = body.match(/.{1,64}/g) ?? [];
+  return `-----BEGIN PRIVATE KEY-----\n${lines.join("\n")}\n-----END PRIVATE KEY-----\n`;
+}
+
 export function readConfig(
   get: (name: string) => string | undefined,
 ): Config | null {
@@ -28,9 +40,9 @@ export function readConfig(
     !supabaseUrl?.trim() || !serviceRoleKey?.trim()
   ) return null;
   return {
-    keyId,
-    issuerId,
-    privateKey,
+    keyId: keyId.trim(),
+    issuerId: issuerId.trim(),
+    privateKey: normalizePem(privateKey),
     bundleId,
     appId: Number(rawAppId),
     supabaseUrl,
@@ -194,8 +206,11 @@ export async function handleRequest(
   let transaction: Transaction;
   try {
     transaction = await services.verify(signed, environment);
-  } catch {
-    console.error("IAP Apple signed transaction verification failed");
+  } catch (cause) {
+    console.error(
+      "IAP Apple signed transaction verification failed",
+      (cause as Error)?.message?.slice(0, 120),
+    );
     return error(502, "invalid_apple_response");
   }
   if (transaction.transactionId !== transactionId) {
