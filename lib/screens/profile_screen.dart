@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:typed_data';
 import '../config/admin_gate.dart';
 import '../config/feature_flags.dart';
+import 'my_listings_screen.dart';
 import 'store_screen.dart';
 import '../services/app_language.dart';
 import '../services/admin_auth_service.dart';
@@ -534,6 +535,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   Divider(color: _line),
 
+                  ListTile(
+                    leading: const Icon(Icons.campaign_rounded,
+                        color: Color(0xFF38BDF8)),
+                    title: Text(appLang.translate('ml_title'),
+                        style: TextStyle(
+                            color: _text,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14)),
+                    onTap: () {
+                      final navigator = Navigator.of(this.context);
+                      Navigator.pop(context);
+                      navigator.push(
+                        MaterialPageRoute(
+                            builder: (_) => const MyListingsScreen()),
+                      );
+                    },
+                  ),
+                  Divider(color: _line),
+
                   if (iapListingsEnabled) ...[
                     ListTile(
                       leading: const Icon(Icons.shopping_bag_rounded,
@@ -822,6 +842,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Widget _statTile(IconData icon, Color color, String value, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: color.withOpacity(_isDark ? 0.22 : 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: _text,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: _textSoft,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1040,21 +1105,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 12),
 
                             // CV Faylı Düyməsi
-                            ElevatedButton.icon(
+                            FilledButton.tonalIcon(
                               onPressed: _showCvUploadModal,
                               icon: const Icon(Icons.upload_file_rounded,
-                                  size: 18, color: Colors.white),
+                                  size: 18),
                               label: Text(
-                                  '${appLang.translate('update_cv')} ($_cvLabel)',
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold)),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF334155),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10)),
-                                minimumSize: const Size(double.infinity, 38),
+                                '${appLang.translate('update_cv')} ($_cvLabel)',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w700),
+                              ),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 44),
                               ),
                             ),
                           ],
@@ -1068,83 +1131,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 16, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: _surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: _border),
-                          ),
-                          child: Column(
-                            children: [
-                              Text('${_myApplications.length}',
-                                  style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF2563EB))),
-                              const SizedBox(height: 4),
-                              Text(appLang.translate('stat_applications'),
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: _textSoft,
-                                      fontWeight: FontWeight.w500)),
-                            ],
-                          ),
+                        child: _statTile(
+                          Icons.send_rounded,
+                          const Color(0xFF2563EB),
+                          '${_myApplications.length}',
+                          appLang.translate('stat_applications'),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 16, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: _surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: _border),
-                          ),
-                          child: Column(
-                            children: [
-                              Text('$_reviewedCount',
-                                  style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green)),
-                              SizedBox(height: 4),
-                              Text(appLang.translate('stat_cv_views'),
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: _textSoft,
-                                      fontWeight: FontWeight.w500)),
-                            ],
-                          ),
+                        child: _statTile(
+                          Icons.visibility_rounded,
+                          const Color(0xFF10B981),
+                          '$_reviewedCount',
+                          appLang.translate('stat_cv_views'),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 16, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: _surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: _border),
-                          ),
-                          child: Column(
-                            children: [
-                              Text('$_savedJobsCount',
-                                  style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.amber)),
-                              SizedBox(height: 4),
-                              Text(appLang.translate('stat_favorites'),
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: _textSoft,
-                                      fontWeight: FontWeight.w500)),
-                            ],
-                          ),
+                        child: _statTile(
+                          Icons.bookmark_rounded,
+                          const Color(0xFFF59E0B),
+                          '$_savedJobsCount',
+                          appLang.translate('stat_favorites'),
                         ),
                       ),
                     ],

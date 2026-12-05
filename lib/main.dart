@@ -1,14 +1,15 @@
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
+import 'theme/app_theme.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'services/theme_service.dart';
 import 'services/app_language.dart';
 import 'config/feature_flags.dart';
 import 'services/iap_service.dart';
 import 'services/presence_service.dart';
 import 'screens/home_map_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'widgets/legal_footer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -124,20 +125,10 @@ class MyApp extends StatelessWidget {
           locale: Locale(appLang.currentLanguage),
 
           themeMode: themeService.value,
-          theme: ThemeData(
-            brightness: Brightness.light,
-            primaryColor: const Color(0xFF2563EB),
-            scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-            textTheme: GoogleFonts.interTextTheme(),
-          ),
-          darkTheme: ThemeData(
-            brightness: Brightness.dark,
-            primaryColor: const Color(0xFF2563EB),
-            scaffoldBackgroundColor: const Color(0xFF0F172A),
-            textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
-          ),
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
           // Guests and logged-in users both land on the map (Guideline 5.1.1(v)).
-          home: const HomeMapScreen(),
+          home: const _StartGate(),
           onGenerateRoute: (settings) {
             switch (settings.name) {
               case '/about':
@@ -162,5 +153,40 @@ class MyApp extends StatelessWidget {
       settings: settings,
       builder: (_) => LegalPage(type: type),
     );
+  }
+}
+
+/// Shows the intro once on first launch, then the map. Guests and signed-in
+/// users both land on the map (Guideline 5.1.1(v)).
+class _StartGate extends StatefulWidget {
+  const _StartGate();
+
+  @override
+  State<_StartGate> createState() => _StartGateState();
+}
+
+class _StartGateState extends State<_StartGate> {
+  bool? _showIntro;
+
+  @override
+  void initState() {
+    super.initState();
+    shouldShowOnboarding().then((value) {
+      if (mounted) setState(() => _showIntro = value);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final intro = _showIntro;
+    if (intro == null) {
+      return Scaffold(backgroundColor: Theme.of(context).colorScheme.surface);
+    }
+    if (intro) {
+      return OnboardingScreen(
+        onDone: () => setState(() => _showIntro = false),
+      );
+    }
+    return const HomeMapScreen();
   }
 }
