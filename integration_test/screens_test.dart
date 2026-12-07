@@ -23,6 +23,22 @@ void main() {
       await tester.tap(next.first);
       await _wait(tester, 5);
     }
-    await _wait(tester, 30);
+    await _wait(tester, 20);
+    // Try to open the search / filter and the first listing for more screens.
+    final fields = find.byType(TextField);
+    if (fields.evaluate().isNotEmpty) {
+      await tester.tap(fields.first);
+      await _wait(tester, 5);
+    }
+    await _wait(tester, 10);
+    // App content pages, so the set shows more than the map.
+    for (final route in ['/about', '/terms', '/privacy']) {
+      final ctx = tester.element(find.byType(Scaffold).first);
+      Navigator.of(ctx).pushNamed(route);
+      await _wait(tester, 6);
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await _wait(tester, 3);
+    }
+    await _wait(tester, 5);
   });
 }

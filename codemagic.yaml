@@ -92,7 +92,9 @@ workflows:
         script: |
           source /tmp/udid.env
           mkdir -p shots
-          ( i=0; while true; do xcrun simctl io "$UDID" screenshot "shots/f_$(printf %03d $i).png" >/dev/null 2>&1; i=$((i+1)); sleep 3; done ) &
+          xcrun simctl privacy "$UDID" grant all az.workspot.app || true
+          xcrun simctl privacy "$UDID" grant location az.workspot.app || true
+          ( i=0; while true; do xcrun simctl io "$UDID" screenshot /tmp/cur.png >/dev/null 2>&1; if ! cmp -s /tmp/cur.png /tmp/last.png; then cp /tmp/cur.png "shots/f_$(printf %03d $i).png"; cp /tmp/cur.png /tmp/last.png; i=$((i+1)); fi; sleep 2; done ) &
           LOOP=$!
           flutter test integration_test/screens_test.dart -d "$UDID" || true
           kill $LOOP || true
