@@ -37,23 +37,59 @@ enum IapResult { granted, cancelled, pending, unavailable, failed }
 /// server. Returns true only when the server confirmed the grant.
 typedef IapVerifier = Future<bool> Function(String transactionId, String? jobId);
 
+/// Why the last verification failed (HTTP status and server error code, or
+/// `network` / `no_session`). Shown next to the generic error so a failed
+/// purchase can be diagnosed; null when nothing failed.
+String? lastIapError;
+
+/// Sandbox transactions can take a few seconds to become visible to the App
+/// Store Server API, so "not found", server errors and network errors are
+/// retried before giving up.
+const List<Duration> _verifyRetryDelays = [
+  Duration(seconds: 2),
+  Duration(seconds: 4),
+  Duration(seconds: 6),
+];
+
 Future<bool> verifyWithServer(String transactionId, String? jobId) async {
   final session = Supabase.instance.client.auth.currentSession;
-  if (session == null) return false;
-  final response = await http
-      .post(
-        Uri.parse(_iapVerifyUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${session.accessToken}',
-        },
-        body: jsonEncode({
-          'transactionId': transactionId,
-          if (jobId != null) 'jobId': jobId,
-        }),
-      )
-      .timeout(const Duration(seconds: 30));
-  return response.statusCode >= 200 && response.statusCode < 300;
+  if (session == null) {
+    lastIapError = 'no_session';
+    return false;
+  }
+  for (var attempt = 0;; attempt++) {
+    int? status;
+    try {
+      final response = await http
+          .post(
+            Uri.parse(_iapVerifyUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${session.accessToken}',
+            },
+            body: jsonEncode({
+              'transactionId': transactionId,
+              if (jobId != null) 'jobId': jobId,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+      status = response.statusCode;
+      if (status >= 200 && status < 300) {
+        lastIapError = null;
+        return true;
+      }
+      var code = '';
+      try {
+        code = (jsonDecode(response.body) as Map)['error']?.toString() ?? '';
+      } catch (_) {}
+      lastIapError = code.isEmpty ? '$status' : '$status $code';
+    } catch (_) {
+      lastIapError = 'network';
+    }
+    final retryable = status == null || status == 404 || status >= 500;
+    if (!retryable || attempt >= _verifyRetryDelays.length) return false;
+    await Future<void>.delayed(_verifyRetryDelays[attempt]);
+  }
 }
 
 /// Pure decision helper (unit-tested).
@@ -131,6 +167,7 @@ class IapService {
     String? jobId,
   }) async {
     if (_active != null) return IapResult.pending;
+    lastIapError = null;
     if (productNeedsJob(product.id) && jobId == null) return IapResult.failed;
 
     start();
@@ -151,8 +188,12 @@ class IapService {
       final started = product.id == kRemoveAdsProductId
           ? await _iap.buyNonConsumable(purchaseParam: param)
           : await _iap.buyConsumable(purchaseParam: param);
-      if (!started) _finish(IapResult.failed);
-    } catch (_) {
+      if (!started) {
+        lastIapError = 'not_started';
+        _finish(IapResult.failed);
+      }
+    } catch (e) {
+      lastIapError = 'start_failed ${e.runtimeType}';
       _finish(IapResult.failed);
     }
     return completer.future.timeout(
@@ -196,6 +237,10 @@ class IapService {
           if (p.pendingCompletePurchase) await _iap.completePurchase(p);
           _finish(IapResult.cancelled);
         case IapAction.fail:
+          final detail = '${p.error?.code ?? ''} ${p.error?.message ?? ''}'.trim();
+          lastIapError = detail.isEmpty
+              ? 'storekit'
+              : 'storekit ${detail.length > 70 ? detail.substring(0, 70) : detail}';
           await _clearPendingJob(p.productID);
           if (p.pendingCompletePurchase) await _iap.completePurchase(p);
           _finish(IapResult.failed);

@@ -92,7 +92,9 @@ class _StoreScreenState extends State<StoreScreen> {
         _snack(appLang.translate('store_pending'));
       case IapResult.unavailable:
       case IapResult.failed:
-        _snack(appLang.translate('store_failed'));
+        final detail = lastIapError;
+        final message = appLang.translate('store_failed');
+        _snack(detail == null ? message : '$message ($detail)');
     }
   }
 
@@ -348,6 +350,21 @@ class _StoreScreenState extends State<StoreScreen> {
                         onPressed: _busy ? null : _restore,
                         icon: const Icon(Icons.restore_rounded, size: 18),
                         label: Text(appLang.translate('store_restore')),
+                      ),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(context).pushNamed('/terms'),
+                            child: Text(appLang.translate('store_terms')),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(context).pushNamed('/privacy'),
+                            child: Text(appLang.translate('store_privacy')),
+                          ),
+                        ],
                       ),
                     ],
                   ),
