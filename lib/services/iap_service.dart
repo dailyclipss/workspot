@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform, kIsWeb;
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -28,6 +30,11 @@ const List<String> kAllProductIds = [
   kRemoveAdsProductId,
 ];
 
+const String _iapVerifyGoogleUrl =
+    'https://erlguuogmrgyhuhbecny.supabase.co/functions/v1/iap-verify-google';
+
+bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
 const String _iapVerifyUrl =
     'https://erlguuogmrgyhuhbecny.supabase.co/functions/v1/iap-verify';
 
@@ -36,6 +43,13 @@ enum IapResult { granted, cancelled, pending, unavailable, failed }
 /// Sends a StoreKit transaction ID (and the target listing for VIP) to the
 /// server. Returns true only when the server confirmed the grant.
 typedef IapVerifier = Future<bool> Function(String transactionId, String? jobId);
+
+/// Google Play variant: sends the purchase token and product id.
+typedef IapGoogleVerifier = Future<bool> Function(
+  String productId,
+  String purchaseToken,
+  String? jobId,
+);
 
 /// Why the last verification failed (HTTP status and server error code, or
 /// `network` / `no_session`). Shown next to the generic error so a failed
@@ -51,7 +65,24 @@ const List<Duration> _verifyRetryDelays = [
   Duration(seconds: 6),
 ];
 
-Future<bool> verifyWithServer(String transactionId, String? jobId) async {
+Future<bool> verifyWithServer(String transactionId, String? jobId) =>
+    _postVerify(_iapVerifyUrl, {
+      'transactionId': transactionId,
+      if (jobId != null) 'jobId': jobId,
+    });
+
+Future<bool> verifyGoogleWithServer(
+  String productId,
+  String purchaseToken,
+  String? jobId,
+) =>
+    _postVerify(_iapVerifyGoogleUrl, {
+      'productId': productId,
+      'purchaseToken': purchaseToken,
+      if (jobId != null) 'jobId': jobId,
+    });
+
+Future<bool> _postVerify(String url, Map<String, Object> payload) async {
   final session = Supabase.instance.client.auth.currentSession;
   if (session == null) {
     lastIapError = 'no_session';
@@ -62,15 +93,12 @@ Future<bool> verifyWithServer(String transactionId, String? jobId) async {
     try {
       final response = await http
           .post(
-            Uri.parse(_iapVerifyUrl),
+            Uri.parse(url),
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer ${session.accessToken}',
             },
-            body: jsonEncode({
-              'transactionId': transactionId,
-              if (jobId != null) 'jobId': jobId,
-            }),
+            body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 30));
       status = response.statusCode;
@@ -112,16 +140,21 @@ IapAction actionForStatus(PurchaseStatus status) {
 /// True for products that must be bought for one specific listing.
 bool productNeedsJob(String productId) => productId == kVip30ProductId;
 
-/// Apple in-app purchases (iOS only).
+/// In-app purchases: StoreKit on iOS, Google Play Billing on Android.
 class IapService {
-  IapService({InAppPurchase? iap, IapVerifier? verifier})
-      : _iap = iap ?? InAppPurchase.instance,
-        _verifier = verifier ?? verifyWithServer;
+  IapService({
+    InAppPurchase? iap,
+    IapVerifier? verifier,
+    IapGoogleVerifier? googleVerifier,
+  })  : _iap = iap ?? InAppPurchase.instance,
+        _verifier = verifier ?? verifyWithServer,
+        _googleVerifier = googleVerifier ?? verifyGoogleWithServer;
 
   static final IapService instance = IapService();
 
   final InAppPurchase _iap;
   final IapVerifier _verifier;
+  final IapGoogleVerifier _googleVerifier;
   StreamSubscription<List<PurchaseDetails>>? _sub;
   Completer<IapResult>? _active;
 
@@ -181,13 +214,21 @@ class IapService {
     try {
       // in_app_purchase_storekit forwards applicationUserName to StoreKit 2
       // as the appAccountToken, which must be the user UUID.
-      final param = Sk2PurchaseParam(
-        productDetails: product,
-        applicationUserName: userId.toLowerCase(),
-      );
+      // Google Play receives it as obfuscatedAccountId; the server requires it
+      // to equal the Supabase user id.
+      final PurchaseParam param = _isAndroid
+          ? GooglePlayPurchaseParam(
+              productDetails: product,
+              applicationUserName: userId.toLowerCase(),
+            )
+          : Sk2PurchaseParam(
+              productDetails: product,
+              applicationUserName: userId.toLowerCase(),
+            );
       final started = product.id == kRemoveAdsProductId
           ? await _iap.buyNonConsumable(purchaseParam: param)
-          : await _iap.buyConsumable(purchaseParam: param);
+          // autoConsume off: consume only after the server granted the item.
+          : await _iap.buyConsumable(purchaseParam: param, autoConsume: false);
       if (!started) {
         lastIapError = 'not_started';
         _finish(IapResult.failed);
@@ -247,7 +288,18 @@ class IapService {
         case IapAction.verify:
           final id = p.purchaseID;
           var ok = false;
-          if (id != null && id.isNotEmpty) {
+          if (_isAndroid) {
+            final token = p.verificationData.serverVerificationData;
+            if (token.isNotEmpty) {
+              try {
+                ok = await _googleVerifier(
+                  p.productID,
+                  token,
+                  await _pendingJob(p.productID),
+                );
+              } catch (_) {}
+            }
+          } else if (id != null && id.isNotEmpty) {
             try {
               ok = await _verifier(id, await _pendingJob(p.productID));
             } catch (_) {}
@@ -256,12 +308,27 @@ class IapService {
           // it; otherwise StoreKit re-delivers it for another try.
           if (ok) {
             await _clearPendingJob(p.productID);
-            if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+            await _finishPurchase(p);
             unawaited(PerksService.instance.refresh());
           }
           _finish(ok ? IapResult.granted : IapResult.failed);
       }
     }
+  }
+
+  /// iOS: finish the transaction. Android: consume consumables (so they can
+  /// be bought again) and acknowledge the non-consumable (Google refunds
+  /// unacknowledged purchases after 3 days).
+  Future<void> _finishPurchase(PurchaseDetails p) async {
+    if (_isAndroid && p.productID != kRemoveAdsProductId) {
+      try {
+        await _iap
+            .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+            .consumePurchase(p as GooglePlayPurchaseDetails);
+      } catch (_) {}
+      return;
+    }
+    if (p.pendingCompletePurchase) await _iap.completePurchase(p);
   }
 
   void _finish(IapResult result) {

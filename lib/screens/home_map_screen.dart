@@ -3,7 +3,8 @@ import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, kDebugMode, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -130,8 +131,23 @@ class HomeMapScreen extends StatefulWidget {
 
 class _HomeMapScreenState extends State<HomeMapScreen> {
   static const LatLng _bakuYouthHubCenter = LatLng(40.3800, 49.8450);
-  static const String _bannerAdUnitId =
+  static const String _iosBannerAdUnitId =
       'ca-app-pub-7785740776753328/4600628474';
+  static const String _androidBannerAdUnitId =
+      'ca-app-pub-7785740776753328/9702655531';
+  // Google-un rəsmi test banner ID-ləri (debug zamanı öz reklamına basmamaq üçün)
+  static const String _iosTestBannerAdUnitId =
+      'ca-app-pub-3940256099942544/2934735716';
+  static const String _androidTestBannerAdUnitId =
+      'ca-app-pub-3940256099942544/6300978111';
+
+  static String get _bannerAdUnitId {
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+    if (kDebugMode) {
+      return isAndroid ? _androidTestBannerAdUnitId : _iosTestBannerAdUnitId;
+    }
+    return isAndroid ? _androidBannerAdUnitId : _iosBannerAdUnitId;
+  }
 
   final ApplicationService _applicationService = ApplicationService();
   final JobModerationService _moderationService = JobModerationService();

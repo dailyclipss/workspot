@@ -14,7 +14,7 @@ void main() {
   });
 
   group('iap rollout flag', () {
-    test('only enables on native iOS when the rollout constant is on', () {
+    test('enables on native iOS and Android when the rollout constant is on', () {
       expect(
         iapListingsEnabledForPlatform(false, TargetPlatform.iOS),
         kIapListingsRollout,
@@ -22,6 +22,14 @@ void main() {
       expect(iapListingsEnabledForPlatform(true, TargetPlatform.iOS), isFalse);
       expect(
         iapListingsEnabledForPlatform(false, TargetPlatform.android),
+        kIapListingsRollout,
+      );
+      expect(
+        iapListingsEnabledForPlatform(true, TargetPlatform.android),
+        isFalse,
+      );
+      expect(
+        iapListingsEnabledForPlatform(false, TargetPlatform.macOS),
         isFalse,
       );
     });

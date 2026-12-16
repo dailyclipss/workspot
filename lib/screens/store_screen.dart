@@ -8,8 +8,8 @@ import '../services/iap_service.dart';
 import '../services/perks_service.dart';
 
 /// Packages: listing packs, VIP (30 days, for one listing) and "no ads".
-/// Prices and names come from the App Store; the server decides what each
-/// purchase grants. Only products Apple returns are shown.
+/// Prices and names come from the store (App Store / Google Play); the server decides what each
+/// purchase grants. Only products the store returns are shown.
 class StoreScreen extends StatefulWidget {
   const StoreScreen({super.key});
 
