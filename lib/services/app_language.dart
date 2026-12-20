@@ -116,6 +116,7 @@ class AppLanguage extends ChangeNotifier {
       'terms':
           'Daxil olmaqla WorkSpot-un İstifadə Şərtlərini və Məxfilik Siyasətini qəbul etdiyinizi təsdiqləyirsiniz.',
       'select_language': 'Tətbiq Dilini Seçin',
+      'ui_language': 'Dil',
       'search_hint': 'Vakansiya və ya şirkət axtarın...',
       'all': 'Bütün Vakansiyalar',
       'cat_catering': 'Restoran & Kafeler',
@@ -573,6 +574,7 @@ class AppLanguage extends ChangeNotifier {
       'terms':
           'Входя в систему, вы принимаете Условия использования и Политику конфиденциальности WorkSpot.',
       'select_language': 'Выберите язык приложения',
+      'ui_language': 'Язык',
       'search_hint': 'Поиск вакансии или компании...',
       'all': 'Все Вакансии',
       'cat_catering': 'Рестораны и Кафе',
@@ -1032,6 +1034,7 @@ class AppLanguage extends ChangeNotifier {
       'terms':
           'By signing in, you agree to WorkSpot\'s Terms of Service and Privacy Policy.',
       'select_language': 'Select App Language',
+      'ui_language': 'Language',
       'search_hint': 'Search for jobs or companies...',
       'all': 'All Jobs',
       'cat_catering': 'Catering & Restaurants',

@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart'
     show kIsWeb, kDebugMode, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/cupertino.dart'
-    show CupertinoIcons, CupertinoSlidingSegmentedControl;
+    show CupertinoButton, CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -47,13 +47,15 @@ class _JobClusterItem with cm.ClusterItem {
   LatLng get location => point;
 }
 
-Widget _buildMarkerWidget(Map<String, dynamic> job) {
+Widget _buildMarkerWidget(Map<String, dynamic> job, {bool dark = false}) {
   // Safe bool parse for VIP/Verified status
   final isVip = isJobVipActive(job) || job['is_verified'] == true;
 
   final salary = formatSalaryCompact(parseSalary(job), empty: appLang.translate('salary_negotiable'));
 
-  final fg = isVip ? Colors.white : const Color(0xFF0F172A);
+  final fg = isVip
+      ? Colors.white
+      : (dark ? Colors.white : const Color(0xFF0F172A));
   final category = ReferenceDataService.instance.categoryOfJob(job);
   final icon = iconForCategory(category);
   // Each category gets its own soft hue so the map is easier to scan.
@@ -69,19 +71,26 @@ Widget _buildMarkerWidget(Map<String, dynamic> job) {
   ];
   final hue = hues[icon.codePoint % hues.length];
 
+  // The outer margin gives the shadow room inside the captured bitmap;
+  // without it the blur was cut off into a visible rectangle.
   return Container(
+    margin: const EdgeInsets.all(10),
     padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
     decoration: BoxDecoration(
-      color: isVip ? const Color(0xFF007AFF) : Colors.white,
+      color: isVip
+          ? const Color(0xFF007AFF)
+          : (dark ? const Color(0xFF1C1C1E) : Colors.white),
       borderRadius: BorderRadius.circular(999),
       border: Border.all(
-        color: isVip ? const Color(0xFF1D4ED8) : const Color(0xFFD7E3FB),
-        width: 1.5,
+        color: isVip
+            ? const Color(0xFF0A60D6)
+            : (dark ? const Color(0xFF48484A) : const Color(0xFFE5E5EA)),
+        width: 1,
       ),
       boxShadow: [
         BoxShadow(
-          color: const Color(0xFF0F172A).withOpacity(0.22),
-          blurRadius: 6,
+          color: Colors.black.withOpacity(0.18),
+          blurRadius: 5,
           offset: const Offset(0, 2),
         ),
       ],
@@ -115,12 +124,26 @@ Widget _buildMarkerWidget(Map<String, dynamic> job) {
         ),
         if (isVip) ...[
           const SizedBox(width: 5),
-          const Icon(Icons.verified, size: 14, color: Colors.white),
+          const Icon(CupertinoIcons.checkmark_seal_fill, size: 14, color: Colors.white),
         ],
       ],
     ),
   );
 }
+
+/// Muted dark Google Maps style used while the app is in dark mode.
+const String _darkMapStyle = '''[
+{"elementType":"geometry","stylers":[{"color":"#1c1c1e"}]},
+{"elementType":"labels.text.fill","stylers":[{"color":"#8e8e93"}]},
+{"elementType":"labels.text.stroke","stylers":[{"color":"#1c1c1e"}]},
+{"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#3a3a3c"}]},
+{"featureType":"poi","elementType":"geometry","stylers":[{"color":"#242426"}]},
+{"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#1f2a22"}]},
+{"featureType":"road","elementType":"geometry","stylers":[{"color":"#2c2c2e"}]},
+{"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#3a3a3c"}]},
+{"featureType":"transit","elementType":"geometry","stylers":[{"color":"#242426"}]},
+{"featureType":"water","elementType":"geometry","stylers":[{"color":"#0b1b2b"}]}
+]''';
 
 class HomeMapScreen extends StatefulWidget {
   final String? flashMessage;
@@ -458,7 +481,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
         final salaryLabel = formatSalaryCompact(parseSalary(job), empty: appLang.translate('salary_negotiable'));
         final categoryIcon = _markerCategoryIcon(job);
         final markerKey =
-            '$salaryLabel|$isVip|${categoryIcon.codePoint}|${categoryIcon.fontFamily}|${categoryIcon.fontPackage}';
+            '$salaryLabel|$isVip|$_isDark|${categoryIcon.codePoint}|${categoryIcon.fontFamily}|${categoryIcon.fontPackage}';
         final icon = _jobBadgeIcons[markerKey] ??= await _buildPillMarker(job);
         newMarkers.add(
           Marker(
@@ -899,7 +922,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               textDirection: TextDirection.ltr,
               child: RepaintBoundary(
                 key: boundaryKey,
-                child: _buildMarkerWidget(job),
+                child: _buildMarkerWidget(job, dark: _isDark),
               ),
             ),
           ),
@@ -964,7 +987,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     final salaryLabel = formatSalaryCompact(parseSalary(job), empty: appLang.translate('salary_negotiable'));
     final categoryIcon = _markerCategoryIcon(job);
     final icon = _singleMarkerIcons[
-            '$salaryLabel|$isVip|${categoryIcon.codePoint}|${categoryIcon.fontFamily}|${categoryIcon.fontPackage}'] ??=
+            '$salaryLabel|$isVip|$_isDark|${categoryIcon.codePoint}|${categoryIcon.fontFamily}|${categoryIcon.fontPackage}'] ??=
         await _buildPillMarker(job);
 
     return Marker(
@@ -1164,6 +1187,19 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
   }
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
+  bool? _markersDrawnDark;
+
+  /// Marker bitmaps are baked with the theme colours, so redraw them when the
+  /// user switches between light and dark mode.
+  void _redrawMarkersIfThemeChanged(bool isDark) {
+    final previous = _markersDrawnDark;
+    _markersDrawnDark = isDark;
+    if (previous == null || previous == isDark) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_refreshVisibleJobMarkers());
+    });
+  }
 
   Future<void> _centerAndShowJob(Map<String, dynamic> job) async {
     final point = _jobPoint(job);
@@ -1478,6 +1514,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       listenable: appLang,
       builder: (context, child) {
         final isDark = _isDark;
+        _redrawMarkersIfThemeChanged(isDark);
         final filteredJobs = _filteredJobs;
         Widget mapSurface;
         try {
@@ -1544,6 +1581,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                     mapToolbarEnabled: false,
                     compassEnabled: false,
                     mapType: _currentMapType,
+                    style: isDark ? _darkMapStyle : null,
                   ),
                   ),
           );
@@ -1801,33 +1839,108 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
 
   // Small bottom sheet with the theme toggle and language selector.
   void _showSettingsSheet() {
-    final isDark = themeService.isDarkMode;
     showModalBottomSheet(
       context: context,
       builder: (sheetContext) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([themeService, appLang]),
+            builder: (context, _) {
+              final scheme = Theme.of(context).colorScheme;
+              final isDark = themeService.isDarkMode;
+              final groupBg = scheme.surfaceContainer;
+              Widget row(IconData icon, Color tint, String title, Widget trailing) {
+                return Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: tint,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(icon, size: 18, color: Colors.white),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(title,
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w500)),
+                      ),
+                      trailing,
+                    ],
+                  ),
+                );
+              }
+
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      appLang.translate('select_language'),
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(sheetContext).colorScheme.onSurface,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                      child: Text(
+                        appLang.translate('settings_title'),
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w700),
                       ),
                     ),
-                    const LanguageThemeControls(compact: true),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: groupBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        children: [
+                          row(
+                            CupertinoIcons.globe,
+                            const Color(0xFF007AFF),
+                            appLang.translate('ui_language'),
+                            CupertinoSlidingSegmentedControl<String>(
+                              groupValue: appLang.currentLanguage,
+                              onValueChanged: (value) {
+                                if (value == null) return;
+                                appLang.changeLanguage(value);
+                              },
+                              children: {
+                                for (final entry in kLanguageLabels.entries)
+                                  entry.key: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    child: Text(entry.value,
+                                        style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600)),
+                                  ),
+                              },
+                            ),
+                          ),
+                          Divider(
+                              height: 1,
+                              thickness: 0.5,
+                              indent: 56,
+                              color: scheme.outlineVariant),
+                          row(
+                            CupertinoIcons.moon_fill,
+                            const Color(0xFF5E5CE6),
+                            appLang.translate('auth_dark_mode'),
+                            Switch.adaptive(
+                              value: isDark,
+                              onChanged: (_) => themeService.toggleTheme(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         );
       },
@@ -1841,116 +1954,187 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       'part_time': appLang.translate('part_time'),
       'remote': appLang.translate('remote'),
     };
+    const blue = Color(0xFF007AFF);
+    final groupBg =
+        isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F7);
+    final dividerColor =
+        isDark ? const Color(0xFF48484A) : const Color(0xFFD1D1D6);
+    final captionColor = isDark ? const Color(0xFF98989F) : const Color(0xFF8E8E93);
+
+    Widget caption(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+          child: Text(
+            text.toUpperCase(),
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.3,
+                color: captionColor),
+          ),
+        );
+
+    Widget valueRow(String label, String value) => Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w500)),
+            ),
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w700, color: blue)),
+          ],
+        );
+
+    Widget modeChip(String key, String label) {
+      final selected = _selectedJobType == key;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () async {
+          setState(() => _selectedJobType = key);
+          await _refreshVisibleJobMarkers(fit: true);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? blue : groupBg,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: selected
+                  ? Colors.white
+                  : (isDark ? Colors.white : const Color(0xFF1C1C1E)),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: _frosted(
         isDark: isDark,
         radius: 18,
-        opacity: 0.94,
+        opacity: 0.96,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(appLang.translate('filter_title'),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 16)),
-                  TextButton(
+                  Expanded(
+                    child: Text(appLang.translate('filter_title'),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 18)),
+                  ),
+                  CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    minSize: 32,
                     onPressed: _resetFilters,
                     child: Text(appLang.translate('reset'),
                         style: const TextStyle(
-                            color: Color(0xFFFF3B30), fontSize: 14)),
+                            color: Color(0xFFFF3B30),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(appLang.translate('search_radius')),
-                  Text('${_radiusKm.toStringAsFixed(1)} km',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF007AFF))),
-                ],
-              ),
-              // iOS slider on iPhone, Material slider on Android.
-              Slider.adaptive(
-                value: _radiusKm,
-                min: 1,
-                max: 30,
-                divisions: 29,
-                activeColor: const Color(0xFF007AFF),
-                onChanged: (value) async {
-                  setState(() => _radiusKm = value);
-                  await _refreshVisibleJobMarkers(fit: true);
-                },
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(appLang.translate('salary_range')),
-                  Text(
-                      '${_salaryRange.start.round()} ₼ - ${_salaryRange.end.round()} ₼',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF007AFF))),
-                ],
-              ),
-              RangeSlider(
-                values: _salaryRange,
-                min: _salaryMin,
-                max: _salaryMax,
-                divisions: _salaryDivisions,
-                activeColor: const Color(0xFF007AFF),
-                onChanged: (values) async {
-                  setState(() => _salaryRange = values);
-                  await _refreshVisibleJobMarkers(fit: true);
-                },
-              ),
-              const SizedBox(height: 4),
-              SizedBox(
-                width: double.infinity,
-                child: CupertinoSlidingSegmentedControl<String>(
-                  groupValue: _selectedJobType,
-                  backgroundColor: isDark
-                      ? const Color(0xFF2C2C2E)
-                      : const Color(0xFFE5E5EA),
-                  thumbColor:
-                      isDark ? const Color(0xFF636366) : Colors.white,
-                  onValueChanged: (value) async {
-                    if (value == null) return;
-                    setState(() => _selectedJobType = value);
-                    await _refreshVisibleJobMarkers(fit: true);
-                  },
-                  children: {
-                    for (final entry in modes.entries)
-                      entry.key: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        child: Text(
-                          entry.value,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                        ),
+              // Radius + salary in one inset group, like iOS Settings.
+              Container(
+                decoration: BoxDecoration(
+                  color: groupBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                child: Column(
+                  children: [
+                    valueRow(appLang.translate('search_radius'),
+                        '${_radiusKm.round()} km'),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        overlayShape: SliderComponentShape.noOverlay,
                       ),
-                  },
+                      child: Slider.adaptive(
+                        value: _radiusKm,
+                        min: 1,
+                        max: 30,
+                        divisions: 29,
+                        activeColor: blue,
+                        onChanged: (value) async {
+                          setState(() => _radiusKm = value);
+                          await _refreshVisibleJobMarkers(fit: true);
+                        },
+                      ),
+                    ),
+                    Divider(height: 1, thickness: 0.5, color: dividerColor),
+                    const SizedBox(height: 12),
+                    valueRow(
+                      appLang.translate('salary_range'),
+                      '${_salaryRange.start.round()} - ${_salaryRange.end.round()} AZN',
+                    ),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        overlayShape: SliderComponentShape.noOverlay,
+                      ),
+                      child: RangeSlider(
+                        values: _salaryRange,
+                        min: _salaryMin,
+                        max: _salaryMax,
+                        divisions: _salaryDivisions,
+                        activeColor: blue,
+                        onChanged: (values) async {
+                          setState(() => _salaryRange = values);
+                          await _refreshVisibleJobMarkers(fit: true);
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: Text(appLang.translate('only_verified_jobs')),
-                value: _showOnlyVerified,
-                onChanged: (value) async {
-                  setState(() => _showOnlyVerified = value);
-                  await _refreshVisibleJobMarkers(fit: true);
-                },
+              caption(appLang.translate('job_type_label')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final entry in modes.entries)
+                    modeChip(entry.key, entry.value),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                decoration: BoxDecoration(
+                  color: groupBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  children: [
+                    const Icon(CupertinoIcons.checkmark_seal_fill,
+                        size: 20, color: blue),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(appLang.translate('only_verified_jobs'),
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w500)),
+                    ),
+                    Switch.adaptive(
+                      value: _showOnlyVerified,
+                      onChanged: (value) async {
+                        setState(() => _showOnlyVerified = value);
+                        await _refreshVisibleJobMarkers(fit: true);
+                      },
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
