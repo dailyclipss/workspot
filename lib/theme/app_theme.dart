@@ -116,7 +116,11 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerLow,
+        // Dark cards are #1C1C1E, so the fields need the lighter #2C2C2E to
+        // stay visible; in light mode they are the iOS grouped grey.
+        fillColor: scheme.brightness == Brightness.dark
+            ? scheme.surfaceContainer
+            : scheme.surfaceContainerLow,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: border(Colors.transparent),
