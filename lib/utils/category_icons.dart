@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../models/category.dart';
@@ -37,7 +38,7 @@ const Map<String, IconData> _categoryIcons = {
   'videocam': Icons.videocam,
   'translate': Icons.translate,
   'child_care': Icons.child_care,
-  'more_horiz': Icons.more_horiz,
+  'more_horiz': CupertinoIcons.ellipsis,
 };
 
 /// Material icon for a category's `icon` column; Icons.work when unknown.

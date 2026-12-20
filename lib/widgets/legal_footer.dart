@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -185,7 +186,7 @@ Widget _contactRow(IconData icon, String label, String value, [String? uri]) {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: const Color(0xFF2563EB)),
+        Icon(icon, size: 20, color: const Color(0xFF007AFF)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -201,7 +202,7 @@ Widget _contactRow(IconData icon, String label, String value, [String? uri]) {
                         value,
                         style: const TextStyle(
                           fontSize: 15,
-                          color: Color(0xFF2563EB),
+                          color: Color(0xFF007AFF),
                           decoration: TextDecoration.underline,
                         ),
                       ),
@@ -230,12 +231,12 @@ class LegalPage extends StatelessWidget {
             Text(t.aboutBody, style: const TextStyle(height: 1.6)),
           LegalPageType.contact => Column(
               children: [
-                _contactRow(Icons.phone_rounded, t.phoneLabel, LegalInfo.phone,
+                _contactRow(CupertinoIcons.phone_fill, t.phoneLabel, LegalInfo.phone,
                     LegalInfo.phoneUri),
-                _contactRow(Icons.email_rounded, t.emailLabel, LegalInfo.email,
+                _contactRow(CupertinoIcons.mail, t.emailLabel, LegalInfo.email,
                     'mailto:${LegalInfo.email}'),
                 _contactRow(
-                    Icons.location_on_rounded, t.addressLabel, t.address),
+                    CupertinoIcons.location_fill, t.addressLabel, t.address),
               ],
             ),
           LegalPageType.privacy =>
@@ -248,7 +249,7 @@ class LegalPage extends StatelessWidget {
           appBar: AppBar(
             title: Text(_titleOf(type, t)),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const Icon(CupertinoIcons.arrow_left),
               tooltip: t.back,
               onPressed: () {
                 final nav = Navigator.of(context);

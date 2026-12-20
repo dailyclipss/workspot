@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'home_map_screen.dart';
@@ -76,7 +77,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
   void _showTermsDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog.adaptive(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Məxfilik və Şərtlər', style: TextStyle(fontWeight: FontWeight.bold)),
         content: const Text(
@@ -116,7 +117,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFF1E40AF)],
+                colors: [Color(0xFF007AFF), Color(0xFF1D4ED8), Color(0xFF1E40AF)],
               ),
               borderRadius: BorderRadius.vertical(bottom: Radius.elliptical(400, 45)),
             ),
@@ -135,7 +136,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
                           dropdownColor: const Color(0xFF1D4ED8),
                           value: _currentLang,
                           underline: const SizedBox(),
-                          icon: const Icon(Icons.language, color: Colors.white, size: 20),
+                          icon: const Icon(CupertinoIcons.globe, color: Colors.white, size: 20),
                           items: ['AZ', 'EN', 'RU'].map((lang) {
                             return DropdownMenuItem(
                               value: lang,
@@ -213,7 +214,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.shield_outlined, size: 14, color: Colors.grey.shade400),
+                        Icon(CupertinoIcons.shield, size: 14, color: Colors.grey.shade400),
                         const SizedBox(width: 6),
                         GestureDetector(
                           onTap: _showTermsDialog,
@@ -256,7 +257,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       'İş Axtarıram',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _selectedRoleIndex == 0 ? const Color(0xFF2563EB) : Colors.grey.shade600),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _selectedRoleIndex == 0 ? const Color(0xFF007AFF) : Colors.grey.shade600),
                     ),
                   ),
                 ),
@@ -273,7 +274,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       'İşçi Axtarıram',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _selectedRoleIndex == 1 ? const Color(0xFF2563EB) : Colors.grey.shade600),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _selectedRoleIndex == 1 ? const Color(0xFF007AFF) : Colors.grey.shade600),
                     ),
                   ),
                 ),
@@ -290,13 +291,13 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
           decoration: InputDecoration(
             labelText: 'Mobil Nömrə',
             hintText: '50 123 45 67',
-            prefixIcon: const Icon(Icons.phone_android_rounded, color: Color(0xFF2563EB), size: 20),
+            prefixIcon: const Icon(Icons.phone_android_rounded, color: Color(0xFF007AFF), size: 20),
             prefixText: '+994 ',
             prefixStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF007AFF), width: 1.5)),
           ),
           validator: (value) {
             if (value == null || value.trim().length < 9) return 'Düzgün mobil nömrə daxil edin (9 rəqəm)';
@@ -310,7 +311,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
           child: ElevatedButton(
             onPressed: _isLoading ? null : _sendOtp,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: const Color(0xFF007AFF),
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
@@ -321,7 +322,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
                     children: const [
                       Text('SMS Kod Göndər', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                       SizedBox(width: 6),
-                      Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+                      Icon(CupertinoIcons.arrow_right, size: 18, color: Colors.white),
                     ],
                   ),
           ),
@@ -387,7 +388,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
           children: [
             const Text('SMS Kodunu Yazın', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
             IconButton(
-              icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF2563EB)),
+              icon: const Icon(CupertinoIcons.square_pencil, color: Color(0xFF007AFF)),
               onPressed: () => setState(() => _isOtpSent = false),
             ),
           ],
@@ -399,7 +400,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2563EB), letterSpacing: 14),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF007AFF), letterSpacing: 14),
           decoration: InputDecoration(
             hintText: '••••',
             hintStyle: TextStyle(letterSpacing: 14, color: Colors.grey.shade400),
@@ -416,7 +417,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
             if (_timerSeconds == 0)
               TextButton(
                 onPressed: _sendOtp,
-                child: const Text('Yenidən Göndər', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2563EB), fontSize: 13)),
+                child: const Text('Yenidən Göndər', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF007AFF), fontSize: 13)),
               ),
           ],
         ),
@@ -427,7 +428,7 @@ class _PhoneInputScreenState extends State<PhoneInputScreen> {
           child: ElevatedButton(
             onPressed: _isLoading ? null : _verifyOtpAndLogin,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: const Color(0xFF007AFF),
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),

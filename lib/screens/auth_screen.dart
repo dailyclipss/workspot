@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -264,7 +265,7 @@ class _PhoneAuthBottomSheetState extends State<_PhoneAuthBottomSheet> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                             )
                           : Text(
                               _isOtpSent
@@ -710,10 +711,10 @@ class _AuthScreenState extends State<AuthScreen>
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              const Color(0xFF60A5FA).withValues(
+                              const Color(0xFF0A84FF).withValues(
                                 alpha: isDark ? 0.22 : 0.18,
                               ),
-                              const Color(0xFF60A5FA).withValues(alpha: 0),
+                              const Color(0xFF0A84FF).withValues(alpha: 0),
                             ],
                           ),
                         ),
@@ -776,7 +777,7 @@ class _AuthScreenState extends State<AuthScreen>
                                         shape: BoxShape.circle,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: const Color(0xFF2563EB)
+                                            color: const Color(0xFF007AFF)
                                                 .withValues(alpha: 0.35),
                                             blurRadius: 34,
                                             spreadRadius: 5,
@@ -802,7 +803,7 @@ class _AuthScreenState extends State<AuthScreen>
                                                   BorderRadius.circular(28),
                                             ),
                                             child: const Icon(
-                                              Icons.location_on_rounded,
+                                              CupertinoIcons.location_fill,
                                               size: 52,
                                               color: Colors.white,
                                             ),
@@ -827,7 +828,7 @@ class _AuthScreenState extends State<AuthScreen>
                                               child: const Icon(
                                                 Icons.work_rounded,
                                                 size: 16,
-                                                color: Color(0xFF2563EB),
+                                                color: Color(0xFF007AFF),
                                               ),
                                             ),
                                           ),
@@ -905,7 +906,7 @@ class _AuthScreenState extends State<AuthScreen>
                                                 BorderRadius.circular(16),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: const Color(0xFF2563EB)
+                                                color: const Color(0xFF007AFF)
                                                     .withValues(alpha: 0.30),
                                                 blurRadius: 16,
                                                 offset: const Offset(0, 8),
@@ -1015,7 +1016,7 @@ class _AuthScreenState extends State<AuthScreen>
                                                     ? const Color(0xFF1E293B)
                                                     : const Color(0xFFF8FAFC),
                                                 overlayColor:
-                                                    const Color(0xFF2563EB)
+                                                    const Color(0xFF007AFF)
                                                         .withValues(
                                                             alpha: 0.08),
                                                 shape: RoundedRectangleBorder(
@@ -1031,7 +1032,7 @@ class _AuthScreenState extends State<AuthScreen>
                                                           CircularProgressIndicator(
                                                         strokeWidth: 2,
                                                         color:
-                                                            Color(0xFF2563EB),
+                                                            Color(0xFF007AFF),
                                                       ),
                                                     )
                                                   : Row(
@@ -1094,7 +1095,7 @@ class _AuthScreenState extends State<AuthScreen>
                                                     ? const Color(0xFF1E293B)
                                                     : const Color(0xFFF8FAFC),
                                                 overlayColor:
-                                                    const Color(0xFF2563EB)
+                                                    const Color(0xFF007AFF)
                                                         .withValues(
                                                             alpha: 0.08),
                                                 shape: RoundedRectangleBorder(
@@ -1157,19 +1158,19 @@ class _AuthScreenState extends State<AuthScreen>
                                                 width: 16,
                                                 height: 16,
                                                 child:
-                                                    CircularProgressIndicator(
+                                                    CircularProgressIndicator.adaptive(
                                                         strokeWidth: 2),
                                               )
                                             : const Icon(
-                                                Icons.arrow_forward_rounded,
+                                                CupertinoIcons.arrow_right,
                                                 size: 18,
-                                                color: Color(0xFF2563EB),
+                                                color: Color(0xFF007AFF),
                                               ),
                                         label: Text(
                                           appLang
                                               .translate('auth_guest_continue'),
                                           style: const TextStyle(
-                                            color: Color(0xFF2563EB),
+                                            color: Color(0xFF007AFF),
                                             fontWeight: FontWeight.w600,
                                             fontSize: 14,
                                           ),

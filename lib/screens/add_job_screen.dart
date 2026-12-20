@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show Factory;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
@@ -510,6 +511,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
   }
 
   Future<void> _submitJob() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_selectedCategory == null || _selectedDistrict == null || _selectedSchedule == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(appLang.translate('aj_complete_all'))),
@@ -580,16 +582,8 @@ class _AddJobScreenState extends State<AddJobScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: scheme.surface,
-      appBar: AppBar(
-        title: Text(
-          appLang.translate('add_vacancy'),
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        elevation: 0.5,
-      ),
+      appBar: AppBar(title: Text(appLang.translate('add_vacancy'))),
+      bottomNavigationBar: _submitBar(),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -607,13 +601,13 @@ class _AddJobScreenState extends State<AddJobScreen> {
                 children: [
                   TextFormField(
                     controller: _businessNameController,
-                    decoration: _fieldDecoration(appLang.translate('aj_business_name'), appLang.translate('aj_business_name_hint'), Icons.storefront_rounded),
+                    decoration: _fieldDecoration(appLang.translate('aj_business_name'), appLang.translate('aj_business_name_hint'), CupertinoIcons.bag),
                     validator: (value) => _requiredValidator(value, appLang.translate('aj_business_name_req')),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _titleController,
-                    decoration: _fieldDecoration(appLang.translate('aj_title_label'), appLang.translate('aj_title_hint'), Icons.badge_rounded),
+                    decoration: _fieldDecoration(appLang.translate('aj_title_label'), appLang.translate('aj_title_hint'), CupertinoIcons.briefcase),
                     validator: (value) => _requiredValidator(value, appLang.translate('aj_title_req')),
                   ),
                   const SizedBox(height: 12),
@@ -631,10 +625,10 @@ class _AddJobScreenState extends State<AddJobScreen> {
                         decoration: _fieldDecoration(
                           appLang.translate('aj_category'),
                           appLang.translate('aj_category_hint'),
-                          Icons.category_rounded,
+                          CupertinoIcons.square_grid_2x2,
                         ).copyWith(
                           errorText: state.errorText,
-                          suffixIcon: const Icon(Icons.arrow_drop_down),
+                          suffixIcon: const Icon(CupertinoIcons.chevron_down),
                         ),
                         child: Text(
                           _selectedCategory?.localizedName(appLang.currentLanguage) ??
@@ -667,10 +661,10 @@ class _AddJobScreenState extends State<AddJobScreen> {
                             decoration: _fieldDecoration(
                               appLang.translate('aj_district'),
                               appLang.translate('aj_district_hint'),
-                              Icons.location_city_rounded,
+                              CupertinoIcons.map,
                             ).copyWith(
                               errorText: state.errorText,
-                              suffixIcon: const Icon(Icons.arrow_drop_down),
+                              suffixIcon: const Icon(CupertinoIcons.chevron_down),
                             ),
                             child: Text(
                               _selectedDistrict?.localizedName(appLang.currentLanguage) ??
@@ -703,14 +697,14 @@ class _AddJobScreenState extends State<AddJobScreen> {
                     minLines: 3,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
-                    decoration: _fieldDecoration(appLang.translate('aj_description'), appLang.translate('aj_description_hint'), Icons.description_outlined),
+                    decoration: _fieldDecoration(appLang.translate('aj_description'), appLang.translate('aj_description_hint'), CupertinoIcons.doc_text),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 22),
               _sectionCard(
                 title: appLang.translate('aj_contact_section'),
-                icon: Icons.call_rounded,
+                icon: CupertinoIcons.phone_fill,
                 children: [
                   TextFormField(
                     controller: _phoneController,
@@ -719,22 +713,22 @@ class _AddJobScreenState extends State<AddJobScreen> {
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s\-()]')),
                       _AzerbaijanPhoneFormatter(),
                     ],
-                    decoration: _fieldDecoration(appLang.translate('aj_phone'), '+994 XX XXX XX XX', Icons.phone_rounded),
+                    decoration: _fieldDecoration(appLang.translate('aj_phone'), '+994 XX XXX XX XX', CupertinoIcons.phone),
                     validator: _phoneValidator,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _contactPersonController,
-                    decoration: _fieldDecoration(appLang.translate('aj_contact_person'), appLang.translate('aj_contact_person_hint'), Icons.person_rounded),
+                    decoration: _fieldDecoration(appLang.translate('aj_contact_person'), appLang.translate('aj_contact_person_hint'), CupertinoIcons.person),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _instagramController,
-                    decoration: _fieldDecoration('Instagram', appLang.translate('aj_instagram_hint'), Icons.camera_alt_rounded),
+                    decoration: _fieldDecoration('Instagram', appLang.translate('aj_instagram_hint'), CupertinoIcons.camera),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 22),
               _sectionCard(
                 title: appLang.translate('aj_terms_section'),
                 icon: Icons.badge_rounded,
@@ -748,7 +742,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
                           keyboardType: TextInputType.number,
                           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           maxLength: 6,
-                          decoration: _fieldDecoration(appLang.translate('aj_salary_min'), appLang.translate('aj_salary_min_hint'), Icons.attach_money_rounded).copyWith(counterText: ''),
+                          decoration: _fieldDecoration(appLang.translate('aj_salary_min'), appLang.translate('aj_salary_min_hint'), null, prefix: const _ManatPrefix()).copyWith(counterText: ''),
                           validator: _salaryValidator,
                         ),
                       ),
@@ -760,37 +754,49 @@ class _AddJobScreenState extends State<AddJobScreen> {
                           keyboardType: TextInputType.number,
                           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           maxLength: 6,
-                          decoration: _fieldDecoration(appLang.translate('aj_salary_max'), appLang.translate('aj_salary_max_hint'), Icons.attach_money_rounded).copyWith(counterText: ''),
+                          decoration: _fieldDecoration(appLang.translate('aj_salary_max'), appLang.translate('aj_salary_max_hint'), null, prefix: const _ManatPrefix()).copyWith(counterText: ''),
                           validator: _salaryValidator,
                         ),
                       ),
                     ],
                   ),
-                  CheckboxListTile(
+                  SwitchListTile.adaptive(
                     value: _salaryByAgreement,
-                    onChanged: (value) => setState(() => _salaryByAgreement = value ?? false),
-                    title: Text(appLang.translate('aj_salary_agreement'), style: const TextStyle(fontSize: 12.5)),
-                    subtitle: Text(appLang.translate('aj_salary_optional_note'), style: const TextStyle(fontSize: 11)),
-                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: (value) => setState(() => _salaryByAgreement = value),
+                    title: Text(appLang.translate('aj_salary_agreement'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(appLang.translate('aj_salary_optional_note'), style: const TextStyle(fontSize: 12)),
                     contentPadding: EdgeInsets.zero,
-                    dense: true,
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: _selectedSchedule,
-                    dropdownColor: scheme.surface,
-                    iconEnabledColor: scheme.onSurfaceVariant,
-                    style: TextStyle(color: scheme.onSurface, fontSize: 15),
-                    decoration: _fieldDecoration(appLang.translate('aj_schedule'), appLang.translate('aj_schedule_hint'), Icons.schedule_rounded),
-                    items: [
+                  Text(
+                    appLang.translate('aj_schedule'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
                       for (var i = 0; i < _schedules.length; i++)
-                        DropdownMenuItem<String>(
-                          value: _schedules[i],
-                          child: Text(appLang.translate('aj_sch_$i')),
+                        ChoiceChip(
+                          label: Text(appLang.translate('aj_sch_$i')),
+                          selected: _selectedSchedule == _schedules[i],
+                          showCheckmark: false,
+                          selectedColor: scheme.primary,
+                          labelStyle: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: _selectedSchedule == _schedules[i]
+                                ? scheme.onPrimary
+                                : scheme.onSurface,
+                          ),
+                          onSelected: (_) =>
+                              setState(() => _selectedSchedule = _schedules[i]),
                         ),
                     ],
-                    onChanged: (value) => setState(() => _selectedSchedule = value),
-                    validator: (value) => _requiredValidator(value, appLang.translate('aj_schedule_req')),
                   ),
                   const SizedBox(height: 12),
                   SwitchListTile.adaptive(
@@ -813,24 +819,24 @@ class _AddJobScreenState extends State<AddJobScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 22),
               _sectionCard(
                 title: appLang.translate('location_section'),
-                icon: Icons.map_rounded,
+                icon: CupertinoIcons.map,
                 children: [
                   TextFormField(
                     controller: _addressController,
                     maxLines: 2,
                     minLines: 1,
                     onChanged: _onAddressChanged,
-                    decoration: _fieldDecoration(appLang.translate('address_search_label'), appLang.translate('address_search_hint'), Icons.search_rounded).copyWith(
+                    decoration: _fieldDecoration(appLang.translate('address_search_label'), appLang.translate('address_search_hint'), CupertinoIcons.search).copyWith(
                       suffixIcon: _isSearchingAddress
                           ? const Padding(
                               padding: EdgeInsets.all(14),
                               child: SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                               ),
                             )
                           : null,
@@ -853,7 +859,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
                           for (final suggestion in _suggestions)
                             ListTile(
                               dense: true,
-                              leading: const Icon(Icons.place_outlined, color: Color(0xFF2563EB)),
+                              leading: const Icon(CupertinoIcons.location, color: Color(0xFF007AFF)),
                               title: Text(
                                 suggestion.displayName,
                                 maxLines: 2,
@@ -869,10 +875,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
                   Container(
                     height: 300,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Stack(
@@ -921,7 +924,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.touch_app_rounded,
+                                    Icon(CupertinoIcons.map_pin,
                                         size: 15,
                                         color: Theme.of(context)
                                             .colorScheme
@@ -952,7 +955,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
                             elevation: 3,
                             child: IconButton(
                               tooltip: appLang.translate('location_section'),
-                              icon: const Icon(Icons.open_in_full_rounded),
+                              icon: const Icon(CupertinoIcons.fullscreen),
                               onPressed: _openFullScreenPicker,
                             ),
                           ),
@@ -970,45 +973,19 @@ class _AddJobScreenState extends State<AddJobScreen> {
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                             )
-                          : const Icon(Icons.my_location_rounded, size: 18),
+                          : const Icon(CupertinoIcons.location_fill, size: 18),
                       label: Text(appLang.translate('my_location_btn')),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF2563EB),
-                        side: BorderSide(color: const Color(0xFF2563EB).withOpacity(0.4)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        foregroundColor: scheme.primary,
+                        side: BorderSide(color: scheme.primary.withOpacity(0.35)),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submitJob,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
-                        )
-                      : Text(
-                          appLang.translate(
-                            paidListingsEnabled
-                                ? 'aj_submit'
-                                : 'aj_submit_free',
-                          ),
-                          style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w700),
-                        ),
-                ),
-              ),
+              const SizedBox(height: 8),
             ],
           ),
         ),
@@ -1018,64 +995,118 @@ class _AddJobScreenState extends State<AddJobScreen> {
     );
   }
 
-  InputDecoration _fieldDecoration(String label, String hint, IconData icon) {
+  InputDecoration _fieldDecoration(String label, String hint, IconData? icon,
+      {Widget? prefix}) {
     final scheme = Theme.of(context).colorScheme;
     return InputDecoration(
       labelText: label,
       hintText: hint,
       labelStyle: TextStyle(color: scheme.onSurfaceVariant),
       hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-      prefixIcon: Icon(icon, color: scheme.onSurfaceVariant),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: scheme.outlineVariant),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.4),
-      ),
-      filled: true,
-      fillColor: scheme.surfaceContainerHighest.withOpacity(0.4),
+      prefixIcon: prefix ??
+          (icon == null ? null : Icon(icon, size: 20, color: scheme.onSurfaceVariant)),
     );
   }
 
+  /// Bottom bar: review note + the submit button, always reachable.
+  Widget _submitBar() {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Align(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  appLang.translate('aj_review_note'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _isSubmitting ? null : _submitJob,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                color: Colors.white, strokeWidth: 2.2),
+                          )
+                        : Text(appLang.translate(
+                            paidListingsEnabled ? 'aj_submit' : 'aj_submit_free')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// iOS "inset grouped" section: small caption above a borderless white card.
   Widget _sectionCard({
     required String title,
     required IconData icon,
     required List<Widget> children,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0F000000), blurRadius: 18, offset: Offset(0, 6)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2563EB).withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: const Color(0xFF2563EB), size: 19),
-              ),
-              const SizedBox(width: 10),
-              Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: scheme.onSurface)),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            title.toUpperCase(),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 14),
-          ...children,
-        ],
+        ),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "₼" shown inside the salary fields (the app's currency is AZN).
+class _ManatPrefix extends StatelessWidget {
+  const _ManatPrefix();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      widthFactor: 1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Text(
+          '\u20BC',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -70,16 +71,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // Theme-aware palette driven by the app-wide ThemeService via ThemeData.
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
-  Color get _bg => _isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-  Color get _surface => _isDark ? const Color(0xFF1E293B) : Colors.white;
-  Color get _text => _isDark ? Colors.white : const Color(0xFF0F172A);
+  Color get _bg => _isDark ? const Color(0xFF000000) : const Color(0xFFF2F2F7);
+  Color get _surface => _isDark ? const Color(0xFF1C1C1E) : Colors.white;
+  Color get _text => _isDark ? Colors.white : const Color(0xFF1C1C1E);
   Color get _textSoft =>
-      _isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
-  Color get _muted =>
-      _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+      _isDark ? const Color(0xFFD1D1D6) : const Color(0xFF48484A);
+  Color get _muted => const Color(0xFF8E8E93);
   Color get _line =>
-      _isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-  Color get _border => _isDark ? Colors.white10 : const Color(0x1F000000);
+      _isDark ? const Color(0xFF38383A) : const Color(0xFFD1D1D6);
+  // iOS cards have no outline.
+  Color get _border => Colors.transparent;
 
   InputDecoration _fieldDecoration(String label, String hint) {
     OutlineInputBorder border(Color color) => OutlineInputBorder(
@@ -94,7 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       filled: true,
       fillColor: _surface,
       enabledBorder: border(_isDark ? const Color(0xFF475569) : _line),
-      focusedBorder: border(const Color(0xFF2563EB)),
+      focusedBorder: border(const Color(0xFF007AFF)),
     );
   }
 
@@ -444,7 +445,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return Colors.green;
       case 'baxıldı':
       case 'reviewed':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF007AFF);
       case 'imtina edildi':
       case 'rejected':
         return Colors.red;
@@ -453,187 +454,219 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // iOS "Settings" style helpers: colored icon tile, title, optional chevron.
+  Widget _settingsRow({
+    required IconData icon,
+    required Color color,
+    required String title,
+    String? subtitle,
+    VoidCallback? onTap,
+    Widget? trailing,
+    bool destructive = false,
+  }) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(icon, size: 18, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: destructive ? const Color(0xFFFF3B30) : _text,
+                  ),
+                ),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(subtitle,
+                        style: TextStyle(fontSize: 12, color: _muted)),
+                  ),
+              ],
+            ),
+          ),
+          if (trailing != null)
+            trailing
+          else if (onTap != null && !destructive)
+            Icon(CupertinoIcons.chevron_forward, size: 16, color: _muted),
+        ],
+      ),
+    );
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
+  }
+
+  Widget _settingsGroup(List<Widget> rows) {
+    final children = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0) {
+        children.add(Divider(height: 0.5, indent: 56, color: _line));
+      }
+      children.add(rows[i]);
+    }
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(children: children),
+    );
+  }
+
   // TƏNZİMLƏMƏLƏR MODALİ (SETTINGS)
   void _showSettingsModal() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: _surface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF64748B),
-                        borderRadius: BorderRadius.circular(2),
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(appLang.translate('settings_title'),
+                              style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.4,
+                                  color: _text)),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text(appLang.translate('close'),
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w600)),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(appLang.translate('settings_title'),
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: _text)),
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: Icon(Icons.close, color: _text),
-                        tooltip: appLang.translate('close'),
+
+                    // Bildiriş ayarı + dil və tema (qonaqlar üçün də əlçatandır)
+                    _settingsGroup([
+                      _settingsRow(
+                        icon: CupertinoIcons.bell_fill,
+                        color: const Color(0xFFFF3B30),
+                        title: appLang.translate('settings_notifications'),
+                        subtitle:
+                            appLang.translate('notifications_nearby_subtitle'),
+                        trailing: Switch.adaptive(
+                          value: _pushNotifications,
+                          onChanged: (val) {
+                            setModalState(() => _pushNotifications = val);
+                            setState(() {});
+                          },
+                        ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
+                      _settingsRow(
+                        icon: CupertinoIcons.globe,
+                        color: const Color(0xFF007AFF),
+                        title: appLang.translate('select_language'),
+                        trailing: const LanguageThemeControls(compact: true),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
 
-                  // Bildiriş ayarı
-                  SwitchListTile(
-                    title: Text(appLang.translate('settings_notifications'),
-                        style: TextStyle(
-                            color: _text,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14)),
-                    subtitle: Text(
-                        appLang.translate('notifications_nearby_subtitle'),
-                        style: TextStyle(color: _muted, fontSize: 12)),
-                    value: _pushNotifications,
-                    activeColor: const Color(0xFF2563EB),
-                    onChanged: (val) {
-                      setModalState(() => _pushNotifications = val);
-                      setState(() {});
-                    },
-                  ),
-                  Divider(color: _line),
+                    _settingsGroup([
+                      _settingsRow(
+                        icon: CupertinoIcons.doc_text_fill,
+                        color: const Color(0xFF5AC8FA),
+                        title: appLang.translate('ml_title'),
+                        onTap: () {
+                          final navigator = Navigator.of(this.context);
+                          Navigator.pop(context);
+                          navigator.push(
+                            MaterialPageRoute(
+                                builder: (_) => const MyListingsScreen()),
+                          );
+                        },
+                      ),
+                      if (iapListingsEnabled)
+                        _settingsRow(
+                          icon: CupertinoIcons.bag_fill,
+                          color: const Color(0xFFFF9500),
+                          title: appLang.translate('store_title'),
+                          onTap: () {
+                            final navigator = Navigator.of(this.context);
+                            Navigator.pop(context);
+                            navigator.push(
+                              MaterialPageRoute(
+                                  builder: (_) => const StoreScreen()),
+                            );
+                          },
+                        ),
+                      if (_isAdminUser)
+                        _settingsRow(
+                          icon: CupertinoIcons.square_grid_2x2_fill,
+                          color: const Color(0xFF5856D6),
+                          title: 'Admin Dashboard',
+                          subtitle: 'Total system management',
+                          onTap: () {
+                            Navigator.pop(context);
+                            _openAdmin();
+                          },
+                        ),
+                    ]),
+                    const SizedBox(height: 16),
 
-                  // Dil və tema seçimi (qonaqlar üçün də əlçatandır)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(appLang.translate('select_language'),
-                            style: TextStyle(
-                                color: _text,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14)),
-                        const LanguageThemeControls(),
-                      ],
-                    ),
-                  ),
-                  Divider(color: _line),
-
-                  ListTile(
-                    leading: const Icon(Icons.campaign_rounded,
-                        color: Color(0xFF38BDF8)),
-                    title: Text(appLang.translate('ml_title'),
-                        style: TextStyle(
-                            color: _text,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14)),
-                    onTap: () {
-                      final navigator = Navigator.of(this.context);
-                      Navigator.pop(context);
-                      navigator.push(
-                        MaterialPageRoute(
-                            builder: (_) => const MyListingsScreen()),
-                      );
-                    },
-                  ),
-                  Divider(color: _line),
-
-                  if (iapListingsEnabled) ...[
-                    ListTile(
-                      leading: const Icon(Icons.shopping_bag_rounded,
-                          color: Color(0xFF38BDF8)),
-                      title: Text(appLang.translate('store_title'),
-                          style: TextStyle(
-                              color: _text,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14)),
-                      onTap: () {
-                        final navigator = Navigator.of(this.context);
-                        Navigator.pop(context);
-                        navigator.push(
-                          MaterialPageRoute(builder: (_) => const StoreScreen()),
-                        );
-                      },
-                    ),
-                    Divider(color: _line),
+                    _settingsGroup([
+                      // Çıxış düyməsi
+                      _settingsRow(
+                        icon: CupertinoIcons.power,
+                        color: const Color(0xFF8E8E93),
+                        title: appLang.translate('logout'),
+                        destructive: true,
+                        onTap: () async {
+                          final navigator = Navigator.of(this.context);
+                          Navigator.pop(
+                              context); // Əvvəlcə Ayarlar modalını bağlayır
+                          try {
+                            await Supabase.instance.client.auth.signOut();
+                          } catch (error) {
+                            debugPrint('signOut failed: $error');
+                          }
+                          // Arxadakı bütün ekranları silir və qonaq rejimində xəritəyə atır
+                          navigator.pushAndRemoveUntil(
+                            MaterialPageRoute(
+                                builder: (_) => const HomeMapScreen()),
+                            (Route<dynamic> route) => false,
+                          );
+                        },
+                      ),
+                      _settingsRow(
+                        icon: CupertinoIcons.trash,
+                        color: const Color(0xFFFF3B30),
+                        title: appLang.translate('delete_account'),
+                        destructive: true,
+                        onTap: () {
+                          Navigator.pop(context);
+                          _confirmDeleteAccount();
+                        },
+                      ),
+                    ]),
                   ],
-
-                  if (_isAdminUser) ...[
-                    ListTile(
-                      leading: const Icon(Icons.dashboard_rounded,
-                          color: Color(0xFF38BDF8)),
-                      title: Text('Admin Dashboard',
-                          style: TextStyle(
-                              color: _text,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14)),
-                      subtitle: Text(
-                        'Total system management',
-                        style: TextStyle(color: _muted, fontSize: 12),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _openAdmin();
-                      },
-                    ),
-                    Divider(color: _line),
-                  ],
-
-                  // Çıxış düyməsi
-                  ListTile(
-                    leading:
-                        const Icon(Icons.logout_rounded, color: Colors.red),
-                    title: Text(appLang.translate('logout'),
-                        style: TextStyle(
-                            color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14)),
-                    onTap: () async {
-                      final navigator = Navigator.of(this.context);
-                      Navigator.pop(
-                          context); // Əvvəlcə Ayarlar modalını bağlayır
-                      try {
-                        await Supabase.instance.client.auth.signOut();
-                      } catch (error) {
-                        debugPrint('signOut failed: $error');
-                      }
-                      // Arxadakı bütün ekranları silir və qonaq rejimində xəritəyə atır
-                      navigator.pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const HomeMapScreen()),
-                        (Route<dynamic> route) => false,
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.delete_forever_rounded,
-                        color: Colors.red),
-                    title: Text(appLang.translate('delete_account'),
-                        style: const TextStyle(
-                            color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14)),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _confirmDeleteAccount();
-                    },
-                  ),
-                ],
+                ),
               ),
             );
           },
@@ -645,7 +678,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _confirmDeleteAccount() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AlertDialog.adaptive(
         title: Text(appLang.translate('delete_account')),
         content: Text(appLang.translate('delete_account_confirm')),
         actions: [
@@ -718,7 +751,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: _surface,
                     borderRadius: BorderRadius.circular(16),
                     border:
-                        Border.all(color: const Color(0xFF2563EB), width: 1.5),
+                        Border.all(color: const Color(0xFF007AFF), width: 1.5),
                   ),
                   child: Column(
                     children: [
@@ -727,16 +760,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               width: 40,
                               height: 40,
                               child: CircularProgressIndicator(
-                                color: Color(0xFF2563EB),
+                                color: Color(0xFF007AFF),
                               ),
                             )
                           : const Icon(Icons.cloud_upload_outlined,
-                              size: 40, color: Color(0xFF2563EB)),
+                              size: 40, color: Color(0xFF007AFF)),
                       SizedBox(height: 8),
                       Text(appLang.translate('cv_pick_pdf'),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF2563EB))),
+                              color: Color(0xFF007AFF))),
                       const SizedBox(height: 4),
                       Text(appLang.translate('cv_max_size'),
                           style: TextStyle(fontSize: 11, color: _muted)),
@@ -829,7 +862,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (saved && context.mounted) Navigator.pop(context);
                   },
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB)),
+                      backgroundColor: const Color(0xFF007AFF)),
                   child: Text(appLang.translate('edit_profile_save'),
                       style: const TextStyle(
                           color: Colors.white, fontWeight: FontWeight.bold)),
@@ -892,14 +925,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
-        title: Text(appLang.translate('profile_title'),
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: Text(appLang.translate('profile_title')),
         backgroundColor: _bg,
         foregroundColor: _text,
-        elevation: 0.5,
         actions: [
           IconButton(
-            icon: Icon(Icons.settings_outlined, color: _textSoft),
+            icon: Icon(CupertinoIcons.gear, color: _textSoft),
             tooltip: appLang.translate('settings_title'),
             onPressed: _showSettingsModal,
           ),
@@ -941,11 +972,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     width: 64,
                                     height: 64,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB)
+                                      color: const Color(0xFF007AFF)
                                           .withOpacity(0.12),
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                          color: const Color(0xFF2563EB),
+                                          color: const Color(0xFF007AFF),
                                           width: 2),
                                       image: _profileImageBytes != null
                                           ? DecorationImage(
@@ -963,15 +994,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ),
                                     child: _profileImageBytes == null &&
                                             _profileImageUrl == null
-                                        ? const Icon(Icons.person,
-                                            size: 38, color: Color(0xFF2563EB))
+                                        ? const Icon(CupertinoIcons.person_fill,
+                                            size: 38, color: Color(0xFF007AFF))
                                         : null,
                                   ),
                                   Positioned(
                                     right: -4,
                                     bottom: -4,
                                     child: Material(
-                                      color: const Color(0xFF2563EB),
+                                      color: const Color(0xFF007AFF),
                                       shape: const CircleBorder(),
                                       child: InkWell(
                                         onTap: _isUploadingProfileImage
@@ -1036,7 +1067,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   const SizedBox(height: 6),
                                   Row(
                                     children: [
-                                      Icon(Icons.phone_outlined,
+                                      Icon(CupertinoIcons.phone,
                                           size: 14, color: _muted),
                                       const SizedBox(width: 4),
                                       Text(
@@ -1055,8 +1086,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.edit_note_rounded,
-                                  color: Color(0xFF2563EB), size: 28),
+                              icon: const Icon(CupertinoIcons.square_pencil,
+                                  color: Color(0xFF007AFF), size: 28),
                               onPressed: _showEditProfileModal,
                             ),
                           ],
@@ -1074,8 +1105,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.description_outlined,
-                                        size: 18, color: Color(0xFF2563EB)),
+                                    const Icon(CupertinoIcons.doc_text,
+                                        size: 18, color: Color(0xFF007AFF)),
                                     const SizedBox(width: 6),
                                     Text(appLang.translate('cv_status'),
                                         style: TextStyle(
@@ -1086,7 +1117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                                 Text('${(_cvCompletionPercent * 100).toInt()}%',
                                     style: const TextStyle(
-                                        color: Color(0xFF2563EB),
+                                        color: Color(0xFF007AFF),
                                         fontWeight: FontWeight.bold,
                                         fontSize: 13)),
                               ],
@@ -1099,7 +1130,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 minHeight: 8,
                                 backgroundColor: _line,
                                 valueColor: const AlwaysStoppedAnimation<Color>(
-                                    Color(0xFF2563EB)),
+                                    Color(0xFF007AFF)),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -1107,7 +1138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             // CV Faylı Düyməsi
                             FilledButton.tonalIcon(
                               onPressed: _showCvUploadModal,
-                              icon: const Icon(Icons.upload_file_rounded,
+                              icon: const Icon(CupertinoIcons.cloud_upload,
                                   size: 18),
                               label: Text(
                                 '${appLang.translate('update_cv')} ($_cvLabel)',
@@ -1132,8 +1163,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Expanded(
                         child: _statTile(
-                          Icons.send_rounded,
-                          const Color(0xFF2563EB),
+                          CupertinoIcons.paperplane_fill,
+                          const Color(0xFF007AFF),
                           '${_myApplications.length}',
                           appLang.translate('stat_applications'),
                         ),
@@ -1141,7 +1172,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _statTile(
-                          Icons.visibility_rounded,
+                          CupertinoIcons.eye_fill,
                           const Color(0xFF10B981),
                           '$_reviewedCount',
                           appLang.translate('stat_cv_views'),
@@ -1150,7 +1181,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _statTile(
-                          Icons.bookmark_rounded,
+                          CupertinoIcons.bookmark_fill,
                           const Color(0xFFF59E0B),
                           '$_savedJobsCount',
                           appLang.translate('stat_favorites'),
@@ -1170,8 +1201,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               fontWeight: FontWeight.bold,
                               color: _text)),
                       IconButton(
-                        icon: const Icon(Icons.sync_rounded,
-                            size: 22, color: Color(0xFF2563EB)),
+                        icon: const Icon(CupertinoIcons.arrow_2_circlepath,
+                            size: 22, color: Color(0xFF007AFF)),
                         tooltip: appLang.translate('refresh'),
                         onPressed: () {
                           setState(() => _isLoading = true);
@@ -1191,7 +1222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           label: Text(
                               '${appLang.translate('tab_all')} (${_myApplications.length})'),
                           selected: _selectedFilter == 'all',
-                          selectedColor: const Color(0xFF2563EB),
+                          selectedColor: const Color(0xFF007AFF),
                           backgroundColor: _surface,
                           side: BorderSide(color: _border),
                           shape: RoundedRectangleBorder(
@@ -1208,7 +1239,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         FilterChip(
                           label: Text(appLang.translate('tab_reviewed')),
                           selected: _selectedFilter == 'reviewed',
-                          selectedColor: const Color(0xFF2563EB),
+                          selectedColor: const Color(0xFF007AFF),
                           backgroundColor: _surface,
                           side: BorderSide(color: _border),
                           shape: RoundedRectangleBorder(
@@ -1225,7 +1256,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         FilterChip(
                           label: Text(appLang.translate('tab_accepted')),
                           selected: _selectedFilter == 'accepted',
-                          selectedColor: const Color(0xFF2563EB),
+                          selectedColor: const Color(0xFF007AFF),
                           backgroundColor: _surface,
                           side: BorderSide(color: _border),
                           shape: RoundedRectangleBorder(
@@ -1248,7 +1279,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ? const Center(
                           child: Padding(
                               padding: EdgeInsets.all(40),
-                              child: CircularProgressIndicator()))
+                              child: CircularProgressIndicator.adaptive()))
                       : _filteredApplications.isEmpty
                           ? Container(
                               padding: const EdgeInsets.all(32),
@@ -1263,14 +1294,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Container(
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB)
+                                      color: const Color(0xFF007AFF)
                                           .withOpacity(0.08),
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
                                         Icons.work_outline_rounded,
                                         size: 44,
-                                        color: Color(0xFF2563EB)),
+                                        color: Color(0xFF007AFF)),
                                   ),
                                   const SizedBox(height: 14),
                                   Text(
@@ -1297,7 +1328,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                       );
                                     },
-                                    icon: const Icon(Icons.map_outlined,
+                                    icon: const Icon(CupertinoIcons.map,
                                         color: Colors.white, size: 18),
                                     label: Text(
                                         appLang.translate('find_jobs_map'),
@@ -1305,7 +1336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             color: Colors.white,
                                             fontWeight: FontWeight.bold)),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF2563EB),
+                                      backgroundColor: const Color(0xFF007AFF),
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 20, vertical: 12),
                                       shape: RoundedRectangleBorder(
@@ -1343,11 +1374,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     contentPadding: const EdgeInsets.symmetric(
                                         horizontal: 16, vertical: 8),
                                     leading: CircleAvatar(
-                                      backgroundColor: const Color(0xFF2563EB)
+                                      backgroundColor: const Color(0xFF007AFF)
                                           .withOpacity(0.1),
                                       child: const Icon(
                                           Icons.business_center_rounded,
-                                          color: Color(0xFF2563EB),
+                                          color: Color(0xFF007AFF),
                                           size: 20),
                                     ),
                                     title: Text(

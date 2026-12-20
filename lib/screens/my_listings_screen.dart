@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,10 +15,20 @@ class MyListingsScreen extends StatefulWidget {
   State<MyListingsScreen> createState() => _MyListingsScreenState();
 }
 
+enum _Filter { all, active, pending, closed }
+
+enum _Kind { active, pending, closed }
+
 class _MyListingsScreenState extends State<MyListingsScreen> {
+  static const _green = Color(0xFF34C759);
+  static const _orange = Color(0xFFFF9500);
+  static const _red = Color(0xFFFF3B30);
+  static const _gray = Color(0xFF8E8E93);
+
   List<Map<String, dynamic>> _jobs = const [];
   bool _loading = true;
   bool _failed = false;
+  _Filter _filter = _Filter.all;
 
   @override
   void initState() {
@@ -63,34 +74,33 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   DateTime? _date(dynamic value) =>
       value == null ? null : DateTime.tryParse(value.toString())?.toLocal();
 
-  ({String label, Color color}) _status(Map<String, dynamic> job) {
+  bool _isExpired(Map<String, dynamic> job) {
     final status = (job['ad_status'] ?? '').toString().toLowerCase();
     final expiry = _date(job['expires_at']);
-    final expired =
-        status == 'expired' || (expiry != null && expiry.isBefore(DateTime.now()));
-    if (expired) {
-      return (
-        label: appLang.translate('ml_status_expired'),
-        color: const Color(0xFF64748B),
-      );
+    return status == 'expired' ||
+        (expiry != null && expiry.isBefore(DateTime.now()));
+  }
+
+  _Kind _kind(Map<String, dynamic> job) {
+    final status = (job['ad_status'] ?? '').toString().toLowerCase();
+    if (_isExpired(job) || status == 'rejected') return _Kind.closed;
+    if (status == 'active' || status == 'approved') return _Kind.active;
+    return _Kind.pending;
+  }
+
+  ({String label, Color color}) _status(Map<String, dynamic> job) {
+    final status = (job['ad_status'] ?? '').toString().toLowerCase();
+    if (_isExpired(job)) {
+      return (label: appLang.translate('ml_status_expired'), color: _gray);
     }
     switch (status) {
       case 'active':
       case 'approved':
-        return (
-          label: appLang.translate('ml_status_active'),
-          color: const Color(0xFF10B981),
-        );
+        return (label: appLang.translate('ml_status_active'), color: _green);
       case 'rejected':
-        return (
-          label: appLang.translate('ml_status_rejected'),
-          color: const Color(0xFFEF4444),
-        );
+        return (label: appLang.translate('ml_status_rejected'), color: _red);
       default:
-        return (
-          label: appLang.translate('ml_status_pending'),
-          color: const Color(0xFFF59E0B),
-        );
+        return (label: appLang.translate('ml_status_pending'), color: _orange);
     }
   }
 
@@ -114,21 +124,18 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   }
 
   Future<void> _delete(Map<String, dynamic> job) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showCupertinoDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => CupertinoAlertDialog(
         title: Text(appLang.translate('ml_delete_title')),
         content: Text(appLang.translate('ml_delete_body')),
         actions: [
-          TextButton(
+          CupertinoDialogAction(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(appLang.translate('iap_cancel')),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(appLang.translate('ml_delete')),
           ),
@@ -158,7 +165,38 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     if (mounted) _load();
   }
 
-  Widget _chip(String text, Color color, {IconData? icon}) {
+  void _showActions(Map<String, dynamic> job) {
+    final canVip = _kind(job) == _Kind.active && !_isVip(job);
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        actions: [
+          if (canVip)
+            CupertinoActionSheetAction(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                _openStore();
+              },
+              child: Text(appLang.translate('ml_make_vip')),
+            ),
+          CupertinoActionSheetAction(
+            isDestructiveAction: true,
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _delete(job);
+            },
+            child: Text(appLang.translate('ml_delete')),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(appLang.translate('iap_cancel')),
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String text, Color color, {IconData? icon, bool dot = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -168,7 +206,14 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
+          if (dot) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ] else if (icon != null) ...[
             Icon(icon, size: 13, color: color),
             const SizedBox(width: 4),
           ],
@@ -177,7 +222,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             style: TextStyle(
               color: color,
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -188,99 +233,139 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   Widget _card(Map<String, dynamic> job) {
     final scheme = Theme.of(context).colorScheme;
     final status = _status(job);
+    final kind = _kind(job);
     final days = _daysLeft(job);
     final vip = _isVip(job);
     final title = (job['title'] ?? '').toString().trim();
     final business = (job['business_name'] ?? '').toString().trim();
-    final active = status.color == const Color(0xFF10B981);
+    final heading = business.isEmpty ? title : business;
+    final sub = business.isNotEmpty && title.isNotEmpty ? title : '';
+    final district = (job['district'] ?? '').toString();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: status.color.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(CupertinoIcons.briefcase_fill,
+                      size: 22, color: status.color),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          business.isEmpty ? title : business,
+                          heading,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                          ),
                         ),
-                        if (business.isNotEmpty && title.isNotEmpty) ...[
+                        if (sub.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
-                            title,
+                            sub,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                color: scheme.onSurfaceVariant, fontSize: 13),
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 13,
+                            ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _chip(status.label, status.color),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _showActions(job),
+                  icon: Icon(CupertinoIcons.ellipsis_circle,
+                      color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  _chip(status.label, status.color, dot: true),
                   if (vip)
-                    _chip('VIP', const Color(0xFFF59E0B),
-                        icon: Icons.workspace_premium_rounded),
-                  if (active && days != null)
+                    _chip('VIP', _orange, icon: CupertinoIcons.star_fill),
+                  if (kind == _Kind.active && days != null)
                     _chip(
                       appLang.translateWithArgs(
                           'ml_days_left', {'days': '$days'}),
                       scheme.primary,
-                      icon: Icons.schedule_rounded,
+                      icon: CupertinoIcons.clock,
                     ),
-                  if ((job['district'] ?? '').toString().isNotEmpty)
+                  if (district.isNotEmpty)
                     _chip(
-                      job['district'].toString(),
+                      district,
                       scheme.onSurfaceVariant,
-                      icon: Icons.place_outlined,
+                      icon: CupertinoIcons.map_pin_ellipse,
                     ),
                 ],
               ),
-              if (active && !vip) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _openStore,
-                    icon: const Icon(Icons.workspace_premium_rounded, size: 18),
-                    label: Text(appLang.translate('ml_make_vip')),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => _delete(job),
-                  icon: Icon(Icons.delete_outline_rounded,
-                      size: 18, color: scheme.error),
-                  label: Text(
-                    appLang.translate('ml_delete'),
-                    style: TextStyle(color: scheme.error),
+            ),
+            if (kind == _Kind.active && !vip) ...[
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Material(
+                  color: _orange.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _openStore,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(CupertinoIcons.star_fill,
+                              size: 16, color: _orange),
+                          const SizedBox(width: 8),
+                          Text(
+                            appLang.translate('ml_make_vip'),
+                            style: const TextStyle(
+                              color: _orange,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -289,6 +374,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   Widget _empty({required IconData icon, required String text}) {
     final scheme = Theme.of(context).colorScheme;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(32),
       children: [
         const SizedBox(height: 40),
@@ -297,10 +383,10 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             width: 84,
             height: 84,
             decoration: BoxDecoration(
-              color: scheme.primaryContainer,
+              color: scheme.primary.withOpacity(0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 40, color: scheme.onPrimaryContainer),
+            child: Icon(icon, size: 38, color: scheme.primary),
           ),
         ),
         const SizedBox(height: 20),
@@ -313,36 +399,127 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     );
   }
 
+  String _filterLabel(_Filter f, int count) {
+    final key = switch (f) {
+      _Filter.all => 'ml_filter_all',
+      _Filter.active => 'ml_filter_active',
+      _Filter.pending => 'ml_filter_pending',
+      _Filter.closed => 'ml_filter_closed',
+    };
+    return '${appLang.translate(key)} $count';
+  }
+
+  Widget _filterBar() {
+    final scheme = Theme.of(context).colorScheme;
+    int count(_Filter f) => switch (f) {
+          _Filter.all => _jobs.length,
+          _Filter.active =>
+            _jobs.where((j) => _kind(j) == _Kind.active).length,
+          _Filter.pending =>
+            _jobs.where((j) => _kind(j) == _Kind.pending).length,
+          _Filter.closed =>
+            _jobs.where((j) => _kind(j) == _Kind.closed).length,
+        };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: SizedBox(
+        width: double.infinity,
+        child: CupertinoSlidingSegmentedControl<_Filter>(
+          groupValue: _filter,
+          backgroundColor: scheme.surfaceContainerHigh,
+          thumbColor: scheme.surface,
+          onValueChanged: (v) {
+            if (v != null) setState(() => _filter = v);
+          },
+          children: {
+            for (final f in _Filter.values)
+              f: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Text(
+                  _filterLabel(f, count(f)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     Widget body;
     if (_loading) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const Center(child: CupertinoActivityIndicator(radius: 14));
     } else if (_failed) {
       body = _empty(
-        icon: Icons.wifi_off_rounded,
+        icon: CupertinoIcons.exclamationmark_triangle,
         text: appLang.translate('store_failed'),
       );
     } else if (_jobs.isEmpty) {
       body = _empty(
-        icon: Icons.add_business_rounded,
+        icon: CupertinoIcons.plus_circle_fill,
         text: appLang.translate('ml_empty'),
       );
     } else {
+      final shown = _jobs.where((j) {
+        switch (_filter) {
+          case _Filter.all:
+            return true;
+          case _Filter.active:
+            return _kind(j) == _Kind.active;
+          case _Filter.pending:
+            return _kind(j) == _Kind.pending;
+          case _Filter.closed:
+            return _kind(j) == _Kind.closed;
+        }
+      }).toList();
       body = ListView(
-        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          for (var i = 0; i < _jobs.length; i++)
-            FadeSlideIn(index: i, child: _card(_jobs[i])),
+          _filterBar(),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
+              child: Text(
+                appLang.translate('ml_filter_empty'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 15),
+              ),
+            )
+          else
+            for (var i = 0; i < shown.length; i++)
+              FadeSlideIn(index: i, child: _card(shown[i])),
         ],
       );
     }
     return Scaffold(
       appBar: AppBar(title: Text(appLang.translate('ml_title'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addNew,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(appLang.translate('ml_add_new')),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Align(
+          heightFactor: 1,
+          alignment: Alignment.center,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _addNew,
+                icon: const Icon(CupertinoIcons.plus, size: 20),
+                label: Text(appLang.translate('ml_add_new')),
+              ),
+            ),
+          ),
+        ),
       ),
       body: Align(
         alignment: Alignment.topCenter,

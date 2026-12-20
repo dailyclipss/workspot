@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../services/app_language.dart';
@@ -37,7 +38,7 @@ class LanguageThemeControls extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               onPressed: themeService.toggleTheme,
               icon: Icon(
-                isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                isDark ? CupertinoIcons.sun_max_fill : CupertinoIcons.moon_fill,
                 color: isDark ? Colors.amber.shade200 : const Color(0xFF0F172A),
               ),
             ),
@@ -53,7 +54,7 @@ class LanguageThemeControls extends StatelessWidget {
                 value: appLang.currentLanguage,
                 isDense: true,
                 icon: Icon(
-                  Icons.expand_more_rounded,
+                  CupertinoIcons.chevron_down,
                   size: 18,
                   color: isDark ? Colors.white70 : const Color(0xFF0F172A),
                 ),

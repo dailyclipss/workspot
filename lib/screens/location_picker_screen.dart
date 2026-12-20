@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show Factory;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -108,7 +109,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                     shape: const CircleBorder(),
                     elevation: 3,
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: const Icon(CupertinoIcons.arrow_left),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -149,9 +150,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                     )
-                  : const Icon(Icons.my_location_rounded),
+                  : const Icon(CupertinoIcons.location_fill),
             ),
           ),
           Positioned(

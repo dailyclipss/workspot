@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../models/job_model.dart';
 import '../services/app_language.dart';
@@ -42,7 +43,7 @@ class _SavedJobsScreenState extends State<SavedJobsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.star_outline, size: 64, color: Colors.grey.shade400),
+                  Icon(CupertinoIcons.star, size: 64, color: Colors.grey.shade400),
                   const SizedBox(height: 16),
                   Text('Hələ ki, bəyənilən iş yoxdur', style: TextStyle(fontSize: 15, color: Colors.grey.shade600)),
                 ],
@@ -59,16 +60,16 @@ class _SavedJobsScreenState extends State<SavedJobsScreen> {
                   elevation: 0,
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: job.isVip ? Colors.amber.shade100 : const Color(0xFF2563EB).withValues(alpha: 0.1),
+                      backgroundColor: job.isVip ? Colors.amber.shade100 : const Color(0xFF007AFF).withValues(alpha: 0.1),
                       child: Icon(
-                        job.isVip ? Icons.workspace_premium : Icons.storefront,
-                        color: job.isVip ? Colors.amber.shade900 : const Color(0xFF2563EB),
+                        job.isVip ? CupertinoIcons.star_fill : Icons.storefront,
+                        color: job.isVip ? Colors.amber.shade900 : const Color(0xFF007AFF),
                       ),
                     ),
                     title: Text(job.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text('${job.companyName} • ${formatSalaryDisplay(job.salaryRange, empty: appLang.translate('salary_negotiable'))}'),
                     trailing: IconButton(
-                      icon: const Icon(Icons.star, color: Colors.amber),
+                      icon: const Icon(CupertinoIcons.star_fill, color: Colors.amber),
                       onPressed: () => _removeSavedJob(job.id),
                     ),
                   ),

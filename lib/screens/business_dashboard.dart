@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,7 +19,7 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
   static const _background = Color(0xFF0F172A);
   static const _surface = Color(0xFF1E293B);
   static const _muted = Color(0xFF94A3B8);
-  static const _blue = Color(0xFF2563EB);
+  static const _blue = Color(0xFF007AFF);
 
   bool _isLoading = true;
   List<Map<String, dynamic>> _activeJobs = [];
@@ -84,7 +85,7 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
             style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : RefreshIndicator(
               onRefresh: _fetchDashboardData,
               child: ListView(
@@ -159,7 +160,7 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
                         MaterialPageRoute(
                             builder: (_) => const HomeMapScreen()),
                       ),
-                      icon: const Icon(Icons.map_rounded, color: Colors.white),
+                      icon: const Icon(CupertinoIcons.map, color: Colors.white),
                       label: Text(appLang.translate('switch_to_map'),
                           style: const TextStyle(color: Colors.white)),
                       style: OutlinedButton.styleFrom(
@@ -201,7 +202,7 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
           ),
           Text(formatSalaryDisplay(parseSalary(job), empty: appLang.translate('salary_negotiable')),
               style: const TextStyle(
-                  color: Color(0xFF60A5FA), fontWeight: FontWeight.bold)),
+                  color: Color(0xFF0A84FF), fontWeight: FontWeight.bold)),
         ],
       ),
     );

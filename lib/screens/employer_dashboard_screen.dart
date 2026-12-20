@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -84,13 +85,13 @@ class _EmployerDashboardScreenState extends State<EmployerDashboardScreen> {
         elevation: 0,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : _applications.isEmpty
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.people_outline, size: 64, color: Colors.grey.shade400),
+                      Icon(CupertinoIcons.person_2, size: 64, color: Colors.grey.shade400),
                       const SizedBox(height: 16),
                       Text('Gələn müraciət tapılmadı', style: TextStyle(fontSize: 15, color: Colors.grey.shade600)),
                     ],

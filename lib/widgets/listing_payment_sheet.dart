@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../services/app_language.dart';
@@ -63,7 +64,7 @@ class _ListingPaymentSheet extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.workspace_premium_rounded,
+                  CupertinoIcons.star_fill,
                   size: 34,
                   color: scheme.onPrimaryContainer,
                 ),
@@ -82,9 +83,9 @@ class _ListingPaymentSheet extends StatelessWidget {
               style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
-            perk(Icons.visibility_rounded, 'iap_sheet_perk_1'),
+            perk(CupertinoIcons.eye_fill, 'iap_sheet_perk_1'),
             perk(Icons.verified_rounded, 'iap_sheet_perk_2'),
-            perk(Icons.lock_rounded, 'iap_sheet_perk_3'),
+            perk(CupertinoIcons.lock_fill, 'iap_sheet_perk_3'),
             const SizedBox(height: 20),
             FilledButton(
               style: FilledButton.styleFrom(

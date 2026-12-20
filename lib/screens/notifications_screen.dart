@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -12,7 +13,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  static const _primary = Color(0xFF2563EB);
+  static const _primary = Color(0xFF007AFF);
 
   Color get _background => Theme.of(context).scaffoldBackgroundColor;
   Color get _surface => Theme.of(context).colorScheme.surface;
@@ -168,9 +169,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   IconData _notificationIcon(String type) {
     switch (type) {
       case 'application_received':
-        return Icons.person_add_alt_1_rounded;
+        return CupertinoIcons.person_add;
       case 'application_submitted':
-        return Icons.send_rounded;
+        return CupertinoIcons.paperplane_fill;
       case 'job_approved':
         return Icons.verified_rounded;
       case 'job_rejected':
@@ -180,14 +181,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'new_job':
         return Icons.near_me_rounded;
       default:
-        return Icons.notifications_active_rounded;
+        return CupertinoIcons.bell_fill;
     }
   }
 
   Color _notificationColor(String type) {
     switch (type) {
       case 'application_received':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF007AFF);
       case 'application_submitted':
         return const Color(0xFF0EA5E9);
       case 'job_approved':
@@ -328,9 +329,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 borderRadius: BorderRadius.circular(32),
               ),
               child: const Icon(
-                Icons.notifications_off_outlined,
+                CupertinoIcons.bell_slash,
                 size: 54,
-                color: Color(0xFF60A5FA),
+                color: Color(0xFF0A84FF),
               ),
             ),
             const SizedBox(height: 20),

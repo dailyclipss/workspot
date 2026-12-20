@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -109,7 +110,7 @@ class AdminGate {
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => obscure = !obscure),
                   icon: Icon(
-                    obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                    obscure ? CupertinoIcons.eye_slash_fill : CupertinoIcons.eye_fill,
                     color: Colors.white70,
                   ),
                 ),

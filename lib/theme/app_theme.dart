@@ -1,12 +1,23 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Single source for the app's look. Screens should read colors from
 /// `Theme.of(context).colorScheme` instead of hard-coding them.
+///
+/// The look follows Apple's Human Interface Guidelines (iOS system colors,
+/// grouped backgrounds, borderless rounded cards, iOS-style switches) on every
+/// platform; the swipe-back page transition is used on iOS/macOS only. The font stays Inter: SF Pro may only
+/// be used on Apple platforms.
 class AppTheme {
   AppTheme._();
 
-  static const Color brand = Color(0xFF2563EB);
+  /// iOS system blue (light) / dark-mode system blue.
+  static const Color brand = Color(0xFF007AFF);
+  static const Color brandDark = Color(0xFF0A84FF);
+
+  /// iOS system green, used for switches and "active" states.
+  static const Color systemGreen = Color(0xFF34C759);
 
   static ThemeData light() => _build(
         ColorScheme.fromSeed(
@@ -14,14 +25,15 @@ class AppTheme {
           brightness: Brightness.light,
         ).copyWith(
           primary: brand,
+          onPrimary: Colors.white,
           surface: Colors.white,
           surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: const Color(0xFFF8FAFC),
-          surfaceContainer: const Color(0xFFF1F5F9),
-          surfaceContainerHigh: const Color(0xFFE9EEF5),
-          outlineVariant: const Color(0xFFE2E8F0),
+          surfaceContainerLow: const Color(0xFFF2F2F7),
+          surfaceContainer: const Color(0xFFEFEFF4),
+          surfaceContainerHigh: const Color(0xFFE5E5EA),
+          outlineVariant: const Color(0xFFD1D1D6),
         ),
-        scaffold: const Color(0xFFF8FAFC),
+        scaffold: const Color(0xFFF2F2F7),
       );
 
   static ThemeData dark() => _build(
@@ -29,14 +41,16 @@ class AppTheme {
           seedColor: brand,
           brightness: Brightness.dark,
         ).copyWith(
-          primary: const Color(0xFF60A5FA),
-          surface: const Color(0xFF111B2E),
-          surfaceContainerLow: const Color(0xFF0F172A),
-          surfaceContainer: const Color(0xFF16213A),
-          surfaceContainerHigh: const Color(0xFF1E293B),
-          outlineVariant: const Color(0xFF263449),
+          primary: brandDark,
+          onPrimary: Colors.white,
+          surface: const Color(0xFF1C1C1E),
+          surfaceContainerLowest: const Color(0xFF000000),
+          surfaceContainerLow: const Color(0xFF1C1C1E),
+          surfaceContainer: const Color(0xFF2C2C2E),
+          surfaceContainerHigh: const Color(0xFF3A3A3C),
+          outlineVariant: const Color(0xFF38383A),
         ),
-        scaffold: const Color(0xFF0B1220),
+        scaffold: const Color(0xFF000000),
       );
 
   static ThemeData _build(ColorScheme scheme, {required Color scaffold}) {
@@ -46,19 +60,29 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffold,
       primaryColor: scheme.primary,
+      splashFactory: NoSplash.splashFactory,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        // Android (and everything else) keeps Flutter's default transition so
+        // the system back gesture behaves as Android users expect.
+        builders: {
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
     );
     final textTheme = GoogleFonts.interTextTheme(base.textTheme).copyWith(
       titleLarge: GoogleFonts.inter(
         textStyle: base.textTheme.titleLarge,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.2,
+        letterSpacing: -0.4,
       ),
       titleMedium: GoogleFonts.inter(
         textStyle: base.textTheme.titleMedium,
         fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
       ),
     );
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(12);
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
           borderRadius: radius,
@@ -68,44 +92,44 @@ class AppTheme {
     return base.copyWith(
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: scaffold,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: textTheme.titleMedium?.copyWith(
           color: scheme.onSurface,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
         ),
       ),
+      // iOS "inset grouped" cards: no border, soft rounded corners.
       cardTheme: CardThemeData(
         color: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(16),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerLow,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: border(scheme.outlineVariant),
-        enabledBorder: border(scheme.outlineVariant),
-        focusedBorder: border(scheme.primary, 1.6),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        border: border(Colors.transparent),
+        enabledBorder: border(Colors.transparent),
+        focusedBorder: border(scheme.primary, 1.5),
         errorBorder: border(scheme.error),
-        focusedErrorBorder: border(scheme.error, 1.6),
+        focusedErrorBorder: border(scheme.error, 1.5),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 50),
           shape: RoundedRectangleBorder(borderRadius: radius),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -113,7 +137,7 @@ class AppTheme {
           minimumSize: const Size(0, 50),
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: radius),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -121,13 +145,13 @@ class AppTheme {
           minimumSize: const Size(0, 50),
           shape: RoundedRectangleBorder(borderRadius: radius),
           side: BorderSide(color: scheme.outlineVariant),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           shape: RoundedRectangleBorder(borderRadius: radius),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
@@ -140,14 +164,14 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -155,24 +179,23 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       listTileTheme: ListTileThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
-        thickness: 1,
-        space: 1,
+        thickness: 0.5,
+        space: 0.5,
       ),
+      // iOS-style switch: always-white thumb, green track when on.
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? scheme.onPrimary
-              : scheme.outline,
-        ),
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? scheme.primary
+              ? systemGreen
               : scheme.surfaceContainerHigh,
         ),
+        trackOutlineColor:
+            const WidgetStatePropertyAll(Colors.transparent),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,

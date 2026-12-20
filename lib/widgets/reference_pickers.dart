@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../models/category.dart';
@@ -84,7 +85,7 @@ class _SheetFrame extends StatelessWidget {
               child: TextField(
                 onChanged: onQuery,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(CupertinoIcons.search),
                   hintText: appLang.translate('ref_search'),
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
@@ -146,7 +147,7 @@ class _CategorySheetState extends State<_CategorySheet> {
                   title: Text(c.localizedName(lang)),
                   selected: c.id == widget.selectedId,
                   trailing:
-                      c.id == widget.selectedId ? const Icon(Icons.check) : null,
+                      c.id == widget.selectedId ? const Icon(CupertinoIcons.checkmark) : null,
                   onTap: () => Navigator.pop(context, PickResult(c)),
                 );
               },
@@ -192,7 +193,7 @@ class _DistrictSheetState extends State<_DistrictSheet> {
           title: Text(d.localizedName(lang)),
           selected: d.id == widget.selectedId,
           trailing:
-              d.id == widget.selectedId ? const Icon(Icons.check) : null,
+              d.id == widget.selectedId ? const Icon(CupertinoIcons.checkmark) : null,
           onTap: () => Navigator.pop(context, d),
         ));
       }

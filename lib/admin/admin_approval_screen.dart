@@ -212,7 +212,7 @@ class _AdminApprovalScreenState extends State<AdminApprovalScreen> {
   Widget _buildBody() {
     if (_isLoading && _requests.isEmpty) {
       return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF60A5FA)),
+        child: CircularProgressIndicator(color: Color(0xFF0A84FF)),
       );
     }
 
@@ -233,7 +233,7 @@ class _AdminApprovalScreenState extends State<AdminApprovalScreen> {
     }
 
     return RefreshIndicator(
-      color: const Color(0xFF60A5FA),
+      color: const Color(0xFF0A84FF),
       backgroundColor: _surface,
       onRefresh: _fetchPendingRequests,
       child: ListView.separated(
@@ -274,7 +274,7 @@ class _AdminApprovalScreenState extends State<AdminApprovalScreen> {
                 ),
                 child: const Icon(
                   Icons.receipt_long_rounded,
-                  color: Color(0xFF60A5FA),
+                  color: Color(0xFF0A84FF),
                 ),
               ),
               const SizedBox(width: 12),

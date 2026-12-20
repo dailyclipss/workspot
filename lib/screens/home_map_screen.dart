@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart'
     show kIsWeb, kDebugMode, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/cupertino.dart'
+    show CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -56,7 +58,7 @@ Widget _buildMarkerWidget(Map<String, dynamic> job) {
   final icon = iconForCategory(category);
   // Each category gets its own soft hue so the map is easier to scan.
   const hues = [
-    Color(0xFF2563EB),
+    Color(0xFF007AFF),
     Color(0xFF7C3AED),
     Color(0xFF0EA5E9),
     Color(0xFF10B981),
@@ -70,7 +72,7 @@ Widget _buildMarkerWidget(Map<String, dynamic> job) {
   return Container(
     padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
     decoration: BoxDecoration(
-      color: isVip ? const Color(0xFF2563EB) : Colors.white,
+      color: isVip ? const Color(0xFF007AFF) : Colors.white,
       borderRadius: BorderRadius.circular(999),
       border: Border.all(
         color: isVip ? const Color(0xFF1D4ED8) : const Color(0xFFD7E3FB),
@@ -98,7 +100,7 @@ Widget _buildMarkerWidget(Map<String, dynamic> job) {
           child: Icon(
             icon,
             size: 15,
-            color: isVip ? const Color(0xFF2563EB) : Colors.white,
+            color: isVip ? const Color(0xFF007AFF) : Colors.white,
           ),
         ),
         const SizedBox(width: 7),
@@ -1006,7 +1008,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       ..color = Colors.white
       ..style = PaintingStyle.fill;
     final borderPaint = Paint()
-      ..color = const Color(0xFF2563EB)
+      ..color = const Color(0xFF007AFF)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8;
 
@@ -1020,7 +1022,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
         style: TextStyle(
           fontFamily: Icons.layers.fontFamily,
           package: Icons.layers.fontPackage,
-          color: const Color(0xFF2563EB),
+          color: const Color(0xFF007AFF),
           fontSize: 11,
         ),
       ),
@@ -1200,7 +1202,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${job['title']} ${appLang.translate('applied_msg')}'),
-          backgroundColor: const Color(0xFF2563EB),
+          backgroundColor: const Color(0xFF007AFF),
         ),
       );
     } catch (error) {
@@ -1238,10 +1240,10 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
         alignment: Alignment.centerLeft,
         child: IconButton(
           icon: Icon(
-            Icons.person_outline_rounded,
+            CupertinoIcons.person_crop_circle,
             color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE2E8F0)
-                : const Color(0xFF334155),
+                ? const Color(0xFFE5E5EA)
+                : const Color(0xFF3A3A3C),
           ),
           onPressed: open,
         ),
@@ -1253,24 +1255,23 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: TextButton.icon(
         onPressed: open,
-        icon: const Icon(Icons.login_rounded,
-            size: 18, color: Color(0xFF2563EB)),
+        icon: const Icon(CupertinoIcons.person_crop_circle,
+            size: 19, color: Color(0xFF007AFF)),
         label: Text(
           appLang.translate('auth_login'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            color: Color(0xFF2563EB),
+            color: Color(0xFF007AFF),
             fontWeight: FontWeight.w700,
             fontSize: 14,
           ),
         ),
         style: TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          backgroundColor: const Color(0xFF2563EB).withOpacity(0.12),
+          backgroundColor: const Color(0xFF007AFF).withOpacity(0.12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFF2563EB), width: 1),
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
@@ -1286,7 +1287,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     }
     final signedIn = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AlertDialog.adaptive(
         title: Text(appLang.translate('auth_login')),
         content: Text(appLang.translate('moderation_sign_in')),
         actions: [
@@ -1334,7 +1335,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     final report = await showDialog<Map<String, String>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) => AlertDialog.adaptive(
           title: Text(appLang.translate('report_job_title')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1428,7 +1429,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AlertDialog.adaptive(
         title: Text(appLang.translate('block_employer_title')),
         content: Text(appLang.translate('block_employer_message')),
         actions: [
@@ -1482,7 +1483,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
         try {
           mapSurface = RepaintBoundary(
             child: _isMapLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: CircularProgressIndicator.adaptive())
                 : Listener(
                     behavior: HitTestBehavior.translucent,
                     onPointerDown: (_) => _userTouchedMap = true,
@@ -1552,7 +1553,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
             color: const Color(0xFF0F172A),
             alignment: Alignment.center,
             child:
-                const Icon(Icons.map_outlined, color: Colors.white54, size: 44),
+                const Icon(CupertinoIcons.map, color: Colors.white54, size: 44),
           );
         }
 
@@ -1631,66 +1632,97 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     );
   }
 
+  /// iOS-style frosted glass: blurred translucent surface. Pure Flutter
+  /// (BackdropFilter), so it behaves the same on Android; if a platform cannot
+  /// blur behind the map it simply shows the translucent fill.
+  Widget _frosted({
+    required Widget child,
+    required bool isDark,
+    double radius = 14,
+    double opacity = 0.84,
+  }) {
+    final base = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final borderRadius = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDark ? 0.35 : 0.10),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: base.withOpacity(opacity),
+              borderRadius: borderRadius,
+              border: Border.all(
+                color: (isDark ? Colors.white : Colors.black).withOpacity(0.06),
+                width: 0.5,
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   // Row 1: search field (shrinks without overflow) + filter icon.
   Widget _buildSearchBar(bool isDark) {
+    const muted = Color(0xFF8E8E93);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Container(
-        height: 52,
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: isDark
-              ? [
-                  BoxShadow(
-                    color: Colors.white.withOpacity(0.04),
-                    blurRadius: 6,
-                    offset: const Offset(0, 1),
+      child: _frosted(
+        isDark: isDark,
+        child: SizedBox(
+          height: 46,
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              const Icon(CupertinoIcons.search, color: muted, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (_) async {
+                    setState(() {});
+                    await _refreshVisibleJobMarkers(fit: true);
+                  },
+                  style: const TextStyle(fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: appLang.translate('search_hint'),
+                    hintStyle: const TextStyle(color: muted, fontSize: 16),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
                   ),
-                ]
-              : [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-        ),
-        child: Row(
-          children: [
-            const SizedBox(width: 14),
-            const Icon(Icons.search_rounded,
-                color: Color(0xFF2563EB), size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _searchController,
-                onChanged: (_) async {
-                  setState(() {});
-                  await _refreshVisibleJobMarkers(fit: true);
-                },
-                decoration: InputDecoration(
-                  hintText: appLang.translate('search_hint'),
-                  hintStyle: TextStyle(
-                      color: isDark ? Colors.grey[400] : Colors.grey[500]),
-                  border: InputBorder.none,
-                  filled: false,
                 ),
               ),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                _isFilterOpen
-                    ? Icons.filter_alt_rounded
-                    : Icons.filter_alt_outlined,
-                color:
-                    _isFilterOpen ? const Color(0xFF2563EB) : Colors.grey[700],
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  CupertinoIcons.slider_horizontal_3,
+                  size: 21,
+                  color: _isFilterOpen ? const Color(0xFF007AFF) : muted,
+                ),
+                onPressed: () =>
+                    setState(() => _isFilterOpen = !_isFilterOpen),
               ),
-              onPressed: () => setState(() => _isFilterOpen = !_isFilterOpen),
-            ),
-            const SizedBox(width: 4),
-          ],
+              const SizedBox(width: 2),
+            ],
+          ),
         ),
       ),
     );
@@ -1700,78 +1732,68 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
   // chips: bell, add-job, the labeled sign-in/profile button (flexible, text
   // never clipped), and the settings gear pinned to the right edge.
   Widget _buildActionRow(bool isDark) {
-    final barColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final iconColor = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155);
+    final iconColor =
+        isDark ? const Color(0xFFE5E5EA) : const Color(0xFF3A3A3C);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      // A solid floating bar so the buttons stay visible on any map style.
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          color: barColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+      child: _frosted(
+        isDark: isDark,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: Icon(CupertinoIcons.bell, color: iconColor),
+                onPressed: () async {
+                  if (!await _requireSignIn()) return;
+                  if (!mounted) return;
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const NotificationsScreen()),
+                  );
+                  if (mounted) await _fetchMapJobs();
+                },
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(CupertinoIcons.plus_circle_fill,
+                    color: Color(0xFF007AFF)),
+                onPressed: () async {
+                  try {
+                    if (!context.mounted) return;
+                    if (!await _requireSignIn()) return;
+                    if (!context.mounted) return;
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AddJobScreen()),
+                    );
+                    if (!mounted || !context.mounted) return;
+                    await _fetchMapJobs();
+                  } catch (error) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                          content: Text(appLang.translateWithArgs(
+                              'job_screen_open_failed',
+                              {'message': '$error'}))),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 4),
+              // Labeled sign-in pill (guests) / profile icon (signed-in).
+              Expanded(child: _buildAccountButton()),
+              const SizedBox(width: 4),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: appLang.translate('settings_title'),
+                icon: Icon(CupertinoIcons.gear, color: iconColor),
+                onPressed: _showSettingsSheet,
+              ),
+            ],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.35 : 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-        children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.notifications_none_rounded, color: iconColor),
-            onPressed: () async {
-              if (!await _requireSignIn()) return;
-              if (!mounted) return;
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-              );
-              if (mounted) await _fetchMapJobs();
-            },
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.add_circle_outline_rounded,
-                color: Color(0xFF2563EB)),
-            onPressed: () async {
-              try {
-                if (!context.mounted) return;
-                if (!await _requireSignIn()) return;
-                if (!context.mounted) return;
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddJobScreen()),
-                );
-                if (!mounted || !context.mounted) return;
-                await _fetchMapJobs();
-              } catch (error) {
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                      content: Text(appLang.translateWithArgs(
-                          'job_screen_open_failed', {'message': '$error'}))),
-                );
-              }
-            },
-          ),
-          const SizedBox(width: 4),
-          // Labeled sign-in pill (guests) / profile icon (signed-in).
-          Expanded(child: _buildAccountButton()),
-          const SizedBox(width: 4),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: appLang.translate('settings_title'),
-            icon: Icon(Icons.settings_outlined, color: iconColor),
-            onPressed: _showSettingsSheet,
-          ),
-        ],
         ),
       ),
     );
@@ -1782,10 +1804,6 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     final isDark = themeService.isDarkMode;
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
@@ -1794,17 +1812,6 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF64748B),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1813,7 +1820,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        color: Theme.of(sheetContext).colorScheme.onSurface,
                       ),
                     ),
                     const LanguageThemeControls(compact: true),
@@ -1828,129 +1835,127 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
   }
 
   Widget _buildFilterPanel(bool isDark) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.white.withOpacity(0.04),
-                  blurRadius: 6,
-                  offset: const Offset(0, 1),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final modes = <String, String>{
+      'all': appLang.translate('all_modes'),
+      'full_time': appLang.translate('full_time'),
+      'part_time': appLang.translate('part_time'),
+      'remote': appLang.translate('remote'),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: _frosted(
+        isDark: isDark,
+        radius: 18,
+        opacity: 0.94,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(appLang.translate('filter_title'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 15)),
-              TextButton(
-                onPressed: _resetFilters,
-                child: Text(appLang.translate('reset'),
-                    style:
-                        const TextStyle(color: Colors.redAccent, fontSize: 12)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(appLang.translate('filter_title'),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 16)),
+                  TextButton(
+                    onPressed: _resetFilters,
+                    child: Text(appLang.translate('reset'),
+                        style: const TextStyle(
+                            color: Color(0xFFFF3B30), fontSize: 14)),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(appLang.translate('search_radius')),
+                  Text('${_radiusKm.toStringAsFixed(1)} km',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF007AFF))),
+                ],
+              ),
+              // iOS slider on iPhone, Material slider on Android.
+              Slider.adaptive(
+                value: _radiusKm,
+                min: 1,
+                max: 30,
+                divisions: 29,
+                activeColor: const Color(0xFF007AFF),
+                onChanged: (value) async {
+                  setState(() => _radiusKm = value);
+                  await _refreshVisibleJobMarkers(fit: true);
+                },
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(appLang.translate('salary_range')),
+                  Text(
+                      '${_salaryRange.start.round()} ₼ - ${_salaryRange.end.round()} ₼',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF007AFF))),
+                ],
+              ),
+              RangeSlider(
+                values: _salaryRange,
+                min: _salaryMin,
+                max: _salaryMax,
+                divisions: _salaryDivisions,
+                activeColor: const Color(0xFF007AFF),
+                onChanged: (values) async {
+                  setState(() => _salaryRange = values);
+                  await _refreshVisibleJobMarkers(fit: true);
+                },
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                child: CupertinoSlidingSegmentedControl<String>(
+                  groupValue: _selectedJobType,
+                  backgroundColor: isDark
+                      ? const Color(0xFF2C2C2E)
+                      : const Color(0xFFE5E5EA),
+                  thumbColor:
+                      isDark ? const Color(0xFF636366) : Colors.white,
+                  onValueChanged: (value) async {
+                    if (value == null) return;
+                    setState(() => _selectedJobType = value);
+                    await _refreshVisibleJobMarkers(fit: true);
+                  },
+                  children: {
+                    for (final entry in modes.entries)
+                      entry.key: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        child: Text(
+                          entry.value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                      ),
+                  },
+                ),
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(appLang.translate('only_verified_jobs')),
+                value: _showOnlyVerified,
+                onChanged: (value) async {
+                  setState(() => _showOnlyVerified = value);
+                  await _refreshVisibleJobMarkers(fit: true);
+                },
               ),
             ],
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(appLang.translate('search_radius')),
-              Text('${_radiusKm.toStringAsFixed(1)} km',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
-            ],
-          ),
-          Slider(
-            value: _radiusKm,
-            min: 1,
-            max: 30,
-            divisions: 29,
-            activeColor: const Color(0xFF2563EB),
-            onChanged: (value) async {
-              setState(() => _radiusKm = value);
-              await _refreshVisibleJobMarkers(fit: true);
-            },
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(appLang.translate('salary_range')),
-              Text(
-                  '${_salaryRange.start.round()} ₼ - ${_salaryRange.end.round()} ₼',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
-            ],
-          ),
-          RangeSlider(
-            values: _salaryRange,
-            min: _salaryMin,
-            max: _salaryMax,
-            divisions: _salaryDivisions,
-            activeColor: const Color(0xFF2563EB),
-            onChanged: (values) async {
-              setState(() => _salaryRange = values);
-              await _refreshVisibleJobMarkers(fit: true);
-            },
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildFilterChip('all', appLang.translate('all_modes'), isDark),
-                const SizedBox(width: 6),
-                _buildFilterChip(
-                    'full_time', appLang.translate('full_time'), isDark),
-                const SizedBox(width: 6),
-                _buildFilterChip(
-                    'part_time', appLang.translate('part_time'), isDark),
-                const SizedBox(width: 6),
-                _buildFilterChip('remote', appLang.translate('remote'), isDark),
-              ],
-            ),
-          ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(appLang.translate('only_verified_jobs')),
-            value: _showOnlyVerified,
-            onChanged: (value) async {
-              setState(() => _showOnlyVerified = value);
-              await _refreshVisibleJobMarkers(fit: true);
-            },
-          ),
-        ],
+        ),
       ),
-    );
-  }
-
-  Widget _buildFilterChip(String value, String label, bool isDark) {
-    final isSelected = _selectedJobType == value;
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      selectedColor: const Color(0xFF2563EB),
-      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey[100],
-      labelStyle:
-          TextStyle(color: isSelected ? Colors.white : null, fontSize: 11),
-      onSelected: (_) async {
-        setState(() => _selectedJobType = value);
-        await _refreshVisibleJobMarkers(fit: true);
-      },
     );
   }
 
@@ -1959,34 +1964,45 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     final label = selected == null
         ? appLang.translate('ref_category_button')
         : selected.localizedName(appLang.currentLanguage);
+    final fg = selected == null
+        ? (isDark ? const Color(0xFFE5E5EA) : const Color(0xFF1C1C1E))
+        : Colors.white;
+    final pill = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            selected != null
+                ? iconForCategory(selected)
+                : CupertinoIcons.square_grid_2x2,
+            size: 16,
+            color: fg,
+          ),
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  color: fg, fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(CupertinoIcons.chevron_down, size: 12, color: fg),
+        ],
+      ),
+    );
     return SizedBox(
-      height: 42,
+      height: 46,
       child: Align(
         alignment: Alignment.centerLeft,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ActionChip(
-            avatar: Icon(
-              selected == null ? Icons.category_rounded : iconForCategory(selected),
-              size: 16,
-              color: selected == null
-                  ? (isDark ? Colors.grey[300] : const Color(0xFF0F172A))
-                  : Colors.white,
-            ),
-            label: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 220),
-              child: Text(label, overflow: TextOverflow.ellipsis),
-            ),
-            labelStyle: TextStyle(
-              color: selected == null
-                  ? (isDark ? Colors.grey[300] : const Color(0xFF0F172A))
-                  : Colors.white,
-              fontSize: 12,
-            ),
-            backgroundColor: selected == null
-                ? (isDark ? const Color(0xFF1E293B) : Colors.white)
-                : const Color(0xFF2563EB),
-            onPressed: () async {
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () async {
               final result = await showCategoryPicker(
                 context,
                 selectedId: selected?.id,
@@ -1996,6 +2012,15 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               setState(() => _selectedCategory = result.value);
               await _refreshVisibleJobMarkers(fit: true);
             },
+            child: selected == null
+                ? _frosted(isDark: isDark, radius: 999, child: pill)
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF007AFF),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: pill,
+                  ),
           ),
         ),
       ),
@@ -2010,8 +2035,8 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
         _MapActionButton(
           heroTag: 'satellite_toggle',
           icon: _currentMapType == MapType.normal
-              ? Icons.satellite_alt_rounded
-              : Icons.map_rounded,
+              ? CupertinoIcons.globe
+              : CupertinoIcons.map,
           tooltip: _currentMapType == MapType.normal
               ? appLang.translate('satellite_mode')
               : appLang.translate('vector_mode'),
@@ -2021,7 +2046,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
         const SizedBox(height: 12),
         _MapActionButton(
           heroTag: 'my_location',
-          icon: Icons.my_location_rounded,
+          icon: CupertinoIcons.location_fill,
           tooltip: appLang.translate('my_location'),
           onPressed: _recenterMyLocation,
           isActive: false,
@@ -2185,7 +2210,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
     final textMain = dark ? Colors.white : const Color(0xFF0F172A);
     final textSoft = dark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
     final textMuted = dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final accent = dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
+    final accent = dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -2356,7 +2381,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Icon(Icons.location_on_outlined, color: accent, size: 19),
+              Icon(CupertinoIcons.location, color: accent, size: 19),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -2370,7 +2395,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Icon(Icons.person_outline_rounded,
+                Icon(CupertinoIcons.person,
                     color: textMuted, size: 18),
                 const SizedBox(width: 6),
                 Expanded(
@@ -2396,7 +2421,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () => openWhatsApp(_jobPhoneWhatsapp(job)),
-                  icon: const Icon(Icons.chat_bubble_rounded,
+                  icon: const Icon(CupertinoIcons.chat_bubble_fill,
                       color: Colors.white, size: 17),
                   label: const Text('WhatsApp',
                       style: TextStyle(color: Colors.white)),
@@ -2412,12 +2437,12 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () => makePhoneCall(_jobPhoneWhatsapp(job)),
-                  icon: const Icon(Icons.call_rounded,
+                  icon: const Icon(CupertinoIcons.phone_fill,
                       color: Colors.white, size: 17),
                   label:
                       const Text('Call', style: TextStyle(color: Colors.white)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: const Color(0xFF007AFF),
                     minimumSize: const Size(0, 48),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
@@ -2483,7 +2508,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
             children: [
               TextButton.icon(
                 onPressed: () => _reportJob(job),
-                icon: const Icon(Icons.flag_outlined, size: 18),
+                icon: const Icon(CupertinoIcons.flag, size: 18),
                 label: Text(appLang.translate('report_job')),
               ),
               if (_jobEmployerId(job) != null &&
@@ -2541,6 +2566,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       isScrollControlled: true,
       barrierColor: Colors.transparent,
       backgroundColor: Colors.transparent,
+      showDragHandle: false,
       builder: (sheetContext) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.75,
@@ -2580,7 +2606,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                                 : const Color(0xFFF8FAFC),
                             child: ListTile(
                               leading: Icon(_jobIcon(job),
-                                  color: const Color(0xFF2563EB)),
+                                  color: const Color(0xFF007AFF)),
                               title: Text(_jobText(job, 'title', 'Vakansiya'),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
@@ -2591,7 +2617,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                               trailing: Text(_jobSalaryLabel(job),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF2563EB))),
+                                      color: Color(0xFF007AFF))),
                               onTap: () {
                                 Navigator.pop(sheetContext);
                                 _centerAndShowJob(job);
@@ -2627,43 +2653,43 @@ class _MapActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isActive
-        ? const Color(0xFF2563EB)
-        : (dark ? const Color(0xFF1E293B) : Colors.white);
+    final base = dark ? const Color(0xFF1C1C1E) : Colors.white;
     final iconColor = isActive
         ? Colors.white
-        : (dark ? const Color(0xFFE2E8F0) : const Color(0xFF334155));
+        : (dark ? const Color(0xFFE5E5EA) : const Color(0xFF3A3A3C));
 
     return SizedBox(
-      width: 48,
-      height: 48,
+      width: 46,
+      height: 46,
       child: Tooltip(
         message: tooltip,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onPressed,
-            child: Container(
-              decoration: BoxDecoration(
-                color: backgroundColor,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isActive
-                      ? const Color(0xFF1D4ED8)
-                      : (dark
-                          ? const Color(0xFF334155)
-                          : const Color(0xFFE2E8F0)),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(dark ? 0.4 : 0.14),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(dark ? 0.4 : 0.14),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+              ],
+            ),
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? const Color(0xFF007AFF)
+                        : base.withOpacity(0.84),
+                    shape: BoxShape.circle,
                   ),
-                ],
+                  child: Icon(icon, color: iconColor, size: 22),
+                ),
               ),
-              child: Icon(icon, color: iconColor, size: 22),
             ),
           ),
         ),

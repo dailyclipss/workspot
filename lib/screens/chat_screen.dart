@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -50,7 +51,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: isMe ? const Color(0xFF2563EB) : Colors.grey.shade200,
+                      color: isMe ? const Color(0xFF007AFF) : Colors.grey.shade200,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
@@ -78,7 +79,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.send, color: Color(0xFF2563EB)),
+                  icon: const Icon(CupertinoIcons.paperplane_fill, color: Color(0xFF007AFF)),
                   onPressed: _sendMessage,
                 ),
               ],

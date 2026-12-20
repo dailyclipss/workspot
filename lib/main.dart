@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'theme/app_theme.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -124,6 +125,7 @@ class MyApp extends StatelessWidget {
           // DİL PARÇASY (Tətbiqiň dilini göni dolandyrýar)
           locale: Locale(appLang.currentLanguage),
 
+          scrollBehavior: const _AppScrollBehavior(),
           themeMode: themeService.value,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
@@ -188,5 +190,28 @@ class _StartGateState extends State<_StartGate> {
       );
     }
     return const HomeMapScreen();
+  }
+}
+
+/// iOS-style rubber-band scrolling everywhere except Android, which keeps its
+/// native clamping/stretch behaviour. Mouse and trackpad drags also scroll, so
+/// the Chrome/web build feels like a touch device.
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return const ClampingScrollPhysics();
+    }
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -168,11 +169,11 @@ class _StoreScreenState extends State<StoreScreen> {
       case kListingPack10ProductId:
         return Icons.inventory_2_rounded;
       case kVip30ProductId:
-        return Icons.workspace_premium_rounded;
+        return CupertinoIcons.star_fill;
       case kRemoveAdsProductId:
         return Icons.block_rounded;
       default:
-        return Icons.shopping_bag_rounded;
+        return CupertinoIcons.bag_fill;
     }
   }
 
@@ -264,14 +265,14 @@ class _StoreScreenState extends State<StoreScreen> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+          colors: [Color(0xFF007AFF), Color(0xFF1D4ED8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2563EB).withOpacity(0.28),
+            color: const Color(0xFF007AFF).withOpacity(0.28),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -324,7 +325,7 @@ class _StoreScreenState extends State<StoreScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(appLang.translate('store_title'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
@@ -348,7 +349,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       const SizedBox(height: 8),
                       TextButton.icon(
                         onPressed: _busy ? null : _restore,
-                        icon: const Icon(Icons.restore_rounded, size: 18),
+                        icon: const Icon(CupertinoIcons.arrow_counterclockwise, size: 18),
                         label: Text(appLang.translate('store_restore')),
                       ),
                       Wrap(

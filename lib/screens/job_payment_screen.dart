@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -237,7 +238,7 @@ class _JobPaymentScreenState extends State<JobPaymentScreen>
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AlertDialog.adaptive(
         backgroundColor: _surface,
         title: Text(
           appLang.translate('pj_success'),
@@ -428,8 +429,8 @@ class _JobPaymentScreenState extends State<JobPaymentScreen>
                               ),
                               child: Icon(
                                 option.isPremium
-                                    ? Icons.workspace_premium_rounded
-                                    : Icons.list_alt_rounded,
+                                    ? CupertinoIcons.star_fill
+                                    : CupertinoIcons.list_bullet,
                                 color: option.accent,
                               ),
                             ),

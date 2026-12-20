@@ -66,7 +66,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
         elevation: 0,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : _myApplications.isEmpty
               ? Center(
                   child: Column(
@@ -95,8 +95,8 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
                         child: Row(
                           children: [
                             CircleAvatar(
-                              backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.1),
-                              child: const Icon(Icons.business, color: Color(0xFF2563EB)),
+                              backgroundColor: const Color(0xFF007AFF).withValues(alpha: 0.1),
+                              child: const Icon(Icons.business, color: Color(0xFF007AFF)),
                             ),
                             const SizedBox(width: 14),
                             Expanded(

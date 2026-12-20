@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,7 +21,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   static const _background = Color(0xFF0F172A);
   static const _surface = Color(0xFF1E293B);
   static const _muted = Color(0xFF94A3B8);
-  static const _blue = Color(0xFF2563EB);
+  static const _blue = Color(0xFF007AFF);
 
   final _noteController = TextEditingController();
   bool _isSubmitting = false;
@@ -160,7 +161,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                     Text('10 ₼',
                         style: TextStyle(
-                            color: Color(0xFF60A5FA),
+                            color: Color(0xFF0A84FF),
                             fontSize: 22,
                             fontWeight: FontWeight.bold)),
                   ],
@@ -261,8 +262,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
           IconButton(
             tooltip: 'Kopyala',
             onPressed: () => _copy(value, label),
-            icon: const Icon(Icons.copy_rounded,
-                color: Color(0xFF60A5FA), size: 19),
+            icon: const Icon(CupertinoIcons.doc_on_doc,
+                color: Color(0xFF0A84FF), size: 19),
           ),
         ],
       ),

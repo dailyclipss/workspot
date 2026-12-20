@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,7 +41,7 @@ class _Slide {
 
 const List<_Slide> _slides = [
   _Slide(
-    icon: Icons.map_rounded,
+    icon: CupertinoIcons.map,
     titleKey: 'ob_1_title',
     bodyKey: 'ob_1_body',
     colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
@@ -56,9 +57,9 @@ const List<_Slide> _slides = [
     bodyKey: 'ob_2_body',
     colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
     satellites: [
-      Icons.call_rounded,
-      Icons.chat_bubble_rounded,
-      Icons.bookmark_rounded,
+      CupertinoIcons.phone_fill,
+      CupertinoIcons.chat_bubble_fill,
+      CupertinoIcons.bookmark_fill,
     ],
   ),
   _Slide(
@@ -67,8 +68,8 @@ const List<_Slide> _slides = [
     bodyKey: 'ob_3_body',
     colors: [Color(0xFF10B981), Color(0xFF047857)],
     satellites: [
-      Icons.workspace_premium_rounded,
-      Icons.visibility_rounded,
+      CupertinoIcons.star_fill,
+      CupertinoIcons.eye_fill,
       Icons.verified_rounded,
     ],
   ),
