@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>Workspot Az yüklə</title>
+  <meta name="description" content="Workspot Az tətbiqini App Store və ya Google Play-dən yüklə.">
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:Arial,Helvetica,sans-serif;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b4fd1,#2a8cf0);color:#fff;text-align:center}
+    main{width:100%;max-width:420px;padding:28px}
+    img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    h1{font-size:28px;margin:18px 0 6px}
+    p{margin:0 0 26px;color:#dbeafe;font-size:16px}
+    a.b{display:block;background:#0a0a0f;color:#fff;text-decoration:none;border-radius:14px;padding:14px 18px;margin:12px 0;border:1px solid rgba(255,255,255,.5)}
+    a.b small{display:block;font-size:12px;opacity:.8}
+    a.b strong{font-size:20px}
+    a.w{color:#fff;font-size:14px;opacity:.85;display:inline-block;margin-top:18px}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/apple-touch-icon.png" alt="Workspot Az">
+    <h1>Workspot Az</h1>
+    <p>Yaxınlıqdakı işləri xəritədə tap</p>
+    <a class="b" id="ios" href="https://apps.apple.com/app/id6825255578"><small>iPhone üçün yüklə</small><strong>App Store</strong></a>
+    <a class="b" id="and" href="https://play.google.com/store/apps/details?id=az.workspot.app"><small>Android üçün yüklə</small><strong>Google Play</strong></a>
+    <a class="w" href="/">Veb versiyanı aç</a>
+  </main>
+  <script>
+    (function(){
+      var ua=navigator.userAgent||'';
+      var ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+      var and=/Android/i.test(ua);
+      if(ios||and){location.replace(document.getElementById(ios?'ios':'and').href);}
+    })();
+  </script>
+</body>
+</html>
