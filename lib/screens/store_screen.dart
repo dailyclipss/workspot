@@ -7,6 +7,7 @@ import '../services/app_language.dart';
 import '../widgets/fade_slide_in.dart';
 import '../services/iap_service.dart';
 import '../services/perks_service.dart';
+import '../widgets/ad_banner.dart';
 
 /// Packages: listing packs, VIP (30 days, for one listing) and "no ads".
 /// Prices and names come from the store (App Store / Google Play); the server decides what each
@@ -323,6 +324,7 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AdBannerBar(),
       appBar: AppBar(title: Text(appLang.translate('store_title'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator.adaptive())
