@@ -9,7 +9,6 @@ import 'package:flutter/cupertino.dart'
     show CupertinoButton, CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:google_maps_cluster_manager_2/google_maps_cluster_manager_2.dart'
     as cm;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -34,6 +33,7 @@ import '../utils/contact_utils.dart';
 import '../utils/salary_utils.dart';
 import '../services/perks_service.dart';
 import '../utils/vip_utils.dart';
+import '../widgets/ad_banner.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/language_theme_controls.dart';
 
@@ -178,8 +178,6 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
   final JobModerationService _moderationService = JobModerationService();
   final TextEditingController _searchController = TextEditingController();
 
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
   GoogleMapController? _mapController;
   bool _isMapReady = false;
   LatLng _mapCenter = _bakuYouthHubCenter;
@@ -241,9 +239,8 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       if (mounted) setState(() {});
     });
     if (!kIsWeb) {
-      // Ads are skipped for users who bought "Reklamsız".
-      PerksService.instance.noAds.addListener(_syncBannerWithPerks);
-      PerksService.instance.refresh().then((_) => _syncBannerWithPerks());
+      // The banner widget hides itself for users who bought "Reklamsız".
+      PerksService.instance.refresh();
     }
     _loadUserLocation();
     _initializeJobs();
@@ -288,68 +285,11 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
   void dispose() {
     appLang.removeListener(_onLanguageChanged);
     _ref.removeListener(_onLanguageChanged);
-    PerksService.instance.noAds.removeListener(_syncBannerWithPerks);
-    _bannerAd?.dispose();
     _jobsSubscription?.cancel();
     _authStateSubscription?.cancel();
     _jobsRefreshTimer?.cancel();
     _searchController.dispose();
     super.dispose();
-  }
-
-  void _syncBannerWithPerks() {
-    if (!mounted) return;
-    if (PerksService.instance.noAds.value) {
-      final ad = _bannerAd;
-      setState(() {
-        _bannerAd = null;
-        _isBannerAdLoaded = false;
-      });
-      ad?.dispose();
-    } else if (_bannerAd == null) {
-      _loadBannerAd();
-    }
-  }
-
-  void _loadBannerAd() {
-    final bannerAd = BannerAd(
-      adUnitId: _bannerAdUnitId,
-      request: const AdRequest(),
-      size: AdSize.banner,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          // ignore: avoid_print
-          print('AdMob: banner loaded ($_bannerAdUnitId)');
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _bannerAd = ad as BannerAd;
-            _isBannerAdLoaded = true;
-          });
-        },
-        onAdFailedToLoad: (ad, error) {
-          // ignore: avoid_print
-          print('AdMob Error: ${error.message} '
-              '(code: ${error.code}, domain: ${error.domain})');
-          ad.dispose();
-          if (!mounted) return;
-          setState(() {
-            _bannerAd = null;
-            _isBannerAdLoaded = false;
-          });
-        },
-        onAdImpression: (ad) {
-          // ignore: avoid_print
-          print('AdMob: banner impression recorded');
-        },
-      ),
-    );
-    _bannerAd = bannerAd;
-    // ignore: avoid_print
-    print('AdMob: loading banner ($_bannerAdUnitId)');
-    bannerAd.load();
   }
 
   void _onLanguageChanged() {
@@ -1654,17 +1594,14 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               ),
             ],
           ),
-          bottomNavigationBar: !kIsWeb && _isBannerAdLoaded && _bannerAd != null
-              ? SafeArea(
-                  child: Center(
-                    child: SizedBox(
-                      width: _bannerAd!.size.width.toDouble(),
-                      height: _bannerAd!.size.height.toDouble(),
-                      child: AdWidget(ad: _bannerAd!),
-                    ),
-                  ),
-                )
-              : null,
+          bottomNavigationBar: kIsWeb
+              ? null
+              : ValueListenableBuilder<bool>(
+                  valueListenable: PerksService.instance.noAds,
+                  builder: (context, noAds, _) => noAds
+                      ? const SizedBox.shrink()
+                      : AdBannerBar(adUnitId: _bannerAdUnitId),
+                ),
         );
       },
     );
