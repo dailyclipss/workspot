@@ -13,6 +13,7 @@ import '../services/admin_auth_service.dart';
 import '../utils/salary_utils.dart';
 import '../widgets/language_theme_controls.dart';
 import 'home_map_screen.dart';
+import '../widgets/ad_banner.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -923,6 +924,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AdBannerBar(),
       backgroundColor: _bg,
       appBar: AppBar(
         title: Text(appLang.translate('profile_title')),
