@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart'
-    show kIsWeb, kDebugMode, defaultTargetPlatform, TargetPlatform;
+    show kIsWeb;
 import 'package:flutter/cupertino.dart'
     show CupertinoButton, CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
