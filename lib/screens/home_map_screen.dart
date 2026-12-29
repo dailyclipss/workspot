@@ -156,24 +156,6 @@ class HomeMapScreen extends StatefulWidget {
 
 class _HomeMapScreenState extends State<HomeMapScreen> {
   static const LatLng _bakuYouthHubCenter = LatLng(40.3800, 49.8450);
-  static const String _iosBannerAdUnitId =
-      'ca-app-pub-7785740776753328/4600628474';
-  static const String _androidBannerAdUnitId =
-      'ca-app-pub-7785740776753328/9702655531';
-  // Google-un rəsmi test banner ID-ləri (debug zamanı öz reklamına basmamaq üçün)
-  static const String _iosTestBannerAdUnitId =
-      'ca-app-pub-3940256099942544/2934735716';
-  static const String _androidTestBannerAdUnitId =
-      'ca-app-pub-3940256099942544/6300978111';
-
-  static String get _bannerAdUnitId {
-    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-    if (kDebugMode) {
-      return isAndroid ? _androidTestBannerAdUnitId : _iosTestBannerAdUnitId;
-    }
-    return isAndroid ? _androidBannerAdUnitId : _iosBannerAdUnitId;
-  }
-
   final ApplicationService _applicationService = ApplicationService();
   final JobModerationService _moderationService = JobModerationService();
   final TextEditingController _searchController = TextEditingController();
@@ -1594,14 +1576,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
               ),
             ],
           ),
-          bottomNavigationBar: kIsWeb
-              ? null
-              : ValueListenableBuilder<bool>(
-                  valueListenable: PerksService.instance.noAds,
-                  builder: (context, noAds, _) => noAds
-                      ? const SizedBox.shrink()
-                      : AdBannerBar(adUnitId: _bannerAdUnitId),
-                ),
+          bottomNavigationBar: const AdBannerBar(),
         );
       },
     );

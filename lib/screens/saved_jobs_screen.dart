@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/job_model.dart';
 import '../services/app_language.dart';
 import '../utils/salary_utils.dart';
+import '../widgets/ad_banner.dart';
 
 class SavedJobsScreen extends StatefulWidget {
   final List<JobModel>? savedJobsList;
@@ -34,6 +35,7 @@ class _SavedJobsScreenState extends State<SavedJobsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AdBannerBar(),
       appBar: AppBar(
         title: const Text('Bəyənilən İşlər'),
         elevation: 0,

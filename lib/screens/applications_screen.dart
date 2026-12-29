@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/app_language.dart';
 import '../utils/salary_utils.dart';
+import '../widgets/ad_banner.dart';
 
 class ApplicationsScreen extends StatefulWidget {
   const ApplicationsScreen({super.key});
@@ -61,6 +62,7 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: const AdBannerBar(),
       appBar: AppBar(
         title: const Text('Müraciətlərim'),
         elevation: 0,
