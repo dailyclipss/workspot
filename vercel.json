@@ -4,6 +4,21 @@
   "outputDirectory": "web_build",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/is/:id",
+      "destination": "/api/job?id=:id"
+    },
+    {
+      "source": "/vakansiyalar",
+      "destination": "/api/vakansiyalar"
+    },
+    {
+      "source": "/sitemap-jobs.xml",
+      "destination": "/api/sitemap-jobs"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
