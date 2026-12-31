@@ -18,10 +18,21 @@ begin;
 drop policy if exists "Allow public read jobs" on public.jobs;
 drop policy if exists "Public jobs read access" on public.jobs;
 drop policy if exists "Read visible, own or admin jobs" on public.jobs;
+drop policy if exists "Anon reads visible jobs" on public.jobs;
+drop policy if exists "Auth reads visible, own or admin jobs" on public.jobs;
 
-create policy "Read visible, own or admin jobs" on public.jobs
-  for select
-  to anon, authenticated
+create policy "Anon reads visible jobs" on public.jobs
+  for select to anon
+  using (
+    coalesce(is_active, false) = true
+    or lower(coalesce(ad_status, '')) in ('active', 'approved')
+    or lower(coalesce(status, '')) in ('active', 'approved')
+  );
+
+-- Separate policy for signed-in users: anon has no EXECUTE on is_admin(), so a single
+-- shared policy that calls it fails for guests ("permission denied for function is_admin").
+create policy "Auth reads visible, own or admin jobs" on public.jobs
+  for select to authenticated
   using (
     coalesce(is_active, false) = true
     or lower(coalesce(ad_status, '')) in ('active', 'approved')
@@ -38,7 +49,8 @@ commit;
 --
 -- Rollback:
 --   begin;
---   drop policy "Read visible, own or admin jobs" on public.jobs;
+--   drop policy "Anon reads visible jobs" on public.jobs;
+--   drop policy "Auth reads visible, own or admin jobs" on public.jobs;
 --   create policy "Allow public read jobs" on public.jobs for select to public using (true);
 --   create policy "Public jobs read access" on public.jobs for select to public using (true);
 --   commit;
