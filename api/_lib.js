@@ -41,6 +41,7 @@ function page({ title, desc, canonical, body, jsonld, noindex }) {
 <meta property="og:image" content="${SITE}/icons/Icon-512.png"><meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script><script defer src="/_vercel/insights/script.js"></script>
 <style>${CSS}</style></head><body>
 <header><a href="/">Workspot Az</a></header>
 <main>${body}</main>
