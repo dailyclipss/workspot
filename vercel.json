@@ -13,8 +13,16 @@
       "destination": "/api/vakansiyalar"
     },
     {
+      "source": "/vakansiyalar/:slug",
+      "destination": "/api/browse?slug=:slug"
+    },
+    {
       "source": "/sitemap-jobs.xml",
       "destination": "/api/sitemap-jobs"
+    },
+    {
+      "source": "/sitemap-landing.xml",
+      "destination": "/api/sitemap-landing"
     },
     {
       "source": "/(.*)",

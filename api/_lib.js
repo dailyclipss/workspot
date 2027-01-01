@@ -4,7 +4,7 @@ const SB_URL = process.env.SUPABASE_URL || 'https://erlguuogmrgyhuhbecny.supabas
 // Public client (publishable) key, the same one that ships inside the mobile app.
 const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_r7vI6rcDqvnn5B8W259y9g_xGNjtcTQ';
 const SITE = 'https://workspot.az';
-const COLS = 'id,title,business_name,category,district,address,description,salary,created_at,ad_status,status,has_vacancy';
+const COLS = 'id,title,business_name,category,district,address,description,salary,salary_min,salary_max,salary_type,category_id,district_id,created_at,ad_status,status,has_vacancy';
 // Same visibility rule as the map: approved/active listings that still have a vacancy.
 const VISIBLE = 'or=(ad_status.in.(approved,active),status.in.(approved,active))&has_vacancy=eq.true';
 
@@ -19,6 +19,47 @@ async function sb(path) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clip = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s || '');
+
+
+// Reference data (same ids/slugs as supabase/migrations/20261110000000_categories_districts.sql).
+const CATEGORIES = [
+[1,'restoran-kafe','Restoran & Kafe'],[2,'ashpaz-metbex','Aşpaz / Mətbəx'],[3,'barista-bar','Barista / Bar'],[4,'satis','Satış məsləhətçisi'],
+[5,'kassir','Kassir'],[6,'anbar','Anbar işçisi'],[7,'kuryer','Kuryer / Çatdırılma'],[8,'surucu','Sürücü'],[9,'temizlik','Təmizlik / Xadimə'],
+[10,'muhafize','Mühafizə'],[11,'musteri-xidmetleri','Müştəri xidmətləri / Call center'],[12,'resepsn','Resepşn / Qəbul'],[13,'muhasib','Mühasib / Maliyyə'],
+[14,'inzibati','İnzibati / Ofis meneceri'],[15,'hr','HR / İşə qəbul'],[16,'marketinq','Marketinq / SMM'],[17,'dizayn','Dizayn'],[18,'it','İT / Proqramlaşdırma'],
+[19,'muhendis','Mühəndis / Texniki'],[20,'tikinti','Tikinti / Təmir'],[21,'usta','Usta'],[22,'avtoservis','Avtoservis / Mexanik'],[23,'istehsalat','İstehsalat / Zavod'],
+[24,'otel-turizm','Otel / Turizm'],[25,'gozellik','Gözəllik (bərbər, manikür)'],[26,'tehsil','Təhsil / Müəllim'],[27,'sehiyye','Səhiyyə və Tibb'],[28,'huquq','Hüquq'],
+[29,'kend-teserrufati','Kənd təsərrüfatı'],[30,'logistika','Logistika / Ekspedisiya'],[31,'idman','İdman & Sağlamlıq'],[32,'foto-video','Foto / Video / Kontent'],
+[33,'tercume','Tərcümə'],[34,'baxici','Baxıcı / Dayə'],[35,'diger','Digər'],
+].map(([id, slug, name]) => ({ id, slug, name }));
+const DISTRICTS = [
+[1,'binaqadi','Binəqədi'],[2,'qaradag','Qaradağ'],[3,'narimanov','Nərimanov'],[4,'nesimi','Nəsimi'],[5,'nizami','Nizami'],[6,'pirallahi','Pirallahı'],
+[7,'sabunchu','Sabunçu'],[8,'sebail','Səbail'],[9,'suraxani','Suraxanı'],[10,'xetai','Xətai'],[11,'xezer','Xəzər'],[12,'yasamal','Yasamal'],
+[13,'28-may','28 May'],[14,'genclik','Gənclik'],[15,'koroglu','Koroğlu'],[16,'icherisheher','İçərişəhər'],[17,'elmler','Elmlər'],
+[18,'sumqayit','Sumqayıt'],[19,'xirdalan','Xırdalan'],[20,'abseron','Abşeron'],
+].map(([id, slug, name]) => ({ id, slug, name }));
+
+// "600–900 ₼ / ay", "750 ₼ / ay"; the bare text value gets the same treatment, "Razılaşma ilə" is kept.
+function fmtSalary(j) {
+  if (j.salary_type === 'negotiable') return '';
+  const a = Number(j.salary_min) || 0, b = Number(j.salary_max) || 0;
+  if (a && b && a !== b) return `${Math.min(a, b)}–${Math.max(a, b)} ₼ / ay`;
+  if (a || b) return `${a || b} ₼ / ay`;
+  const t = String(j.salary ?? '').trim();
+  if (!t || /razılaşma/i.test(t)) return '';
+  if (/^\d+([.,]\d+)?$/.test(t)) return `${t} ₼ / ay`;
+  if (/^\d+\s*[-–]\s*\d+$/.test(t)) return `${t.replace(/\s*[-–]\s*/, '–')} ₼ / ay`;
+  return clip(t, 60);
+}
+
+function jobItems(rows) {
+  return rows.map((j) => {
+    const sal = fmtSalary(j);
+    return `<li><a href="/is/${esc(j.id)}">${esc(clip(j.title, 80) || clip(j.business_name, 80))}</a><br><span class="meta">${esc(clip(j.business_name, 80))}${j.district ? ' · ' + esc(clip(j.district, 60)) : ''}${j.category ? ' · ' + esc(clip(j.category, 40)) : ''}${sal ? ' · ' + esc(sal) : ''}</span></li>`;
+  }).join('');
+}
+
+const linkList = (arr, prefix) => arr.map((x) => `<a href="/vakansiyalar/${x.slug}" style="display:inline-block;margin:4px 8px 4px 0;color:#2c5ee9;text-decoration:none">${esc(x.name)}</a>`).join('');
 
 const CSS = `*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f7ff;color:#14213d}
 header{background:#2c5ee9;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:700;font-size:20px}
@@ -58,4 +99,4 @@ function send(res, status, html, cache) {
   res.end(html);
 }
 
-module.exports = { sb, esc, clip, isUuid, page, send, COLS, VISIBLE, SITE, STORE_BTNS };
+module.exports = { sb, esc, clip, isUuid, page, send, COLS, VISIBLE, SITE, STORE_BTNS, CATEGORIES, DISTRICTS, fmtSalary, jobItems, linkList };

@@ -1,4 +1,4 @@
-const { sb, esc, clip, isUuid, page, send, COLS, VISIBLE, SITE, STORE_BTNS } = require('./_lib');
+const { sb, esc, clip, isUuid, page, send, COLS, VISIBLE, SITE, STORE_BTNS, fmtSalary } = require('./_lib');
 
 module.exports = async (req, res) => {
   const id = String((req.query && req.query.id) || '');
@@ -24,12 +24,17 @@ module.exports = async (req, res) => {
       jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', streetAddress: clip(j.address, 160) || undefined, addressLocality: clip(j.district, 80) || undefined, addressCountry: 'AZ' } },
       directApply: false, url,
     };
+    const lo = Number(j.salary_min) || 0, hi = Number(j.salary_max) || 0;
+    if (j.salary_type !== 'negotiable' && (lo || hi)) {
+      const v = lo && hi && lo !== hi ? { '@type': 'QuantitativeValue', minValue: Math.min(lo, hi), maxValue: Math.max(lo, hi), unitText: 'MONTH' } : { '@type': 'QuantitativeValue', value: lo || hi, unitText: 'MONTH' };
+      jsonld.baseSalary = { '@type': 'MonetaryAmount', currency: 'AZN', value: v };
+    }
     const body = `<h1>${esc(title)}</h1><p class="meta">${esc(name)}${j.category ? ' · ' + esc(j.category) : ''}</p>
 <div class="card"><dl>
 <dt>Şirkət</dt><dd>${esc(name)}</dd>
 ${j.category ? `<dt>Kateqoriya</dt><dd>${esc(j.category)}</dd>` : ''}
 ${where.length ? `<dt>Yer</dt><dd>${esc(where.join(', '))}</dd>` : ''}
-${j.salary && !/razılaşma/i.test(j.salary) ? `<dt>Maaş</dt><dd>${esc(clip(j.salary, 60))}</dd>` : ''}
+${fmtSalary(j) ? `<dt>Maaş</dt><dd>${esc(fmtSalary(j))}</dd>` : ''}
 </dl></div>
 ${j.description ? `<div class="card"><h2 style="margin-top:0;font-size:18px">Təsvir</h2><p style="white-space:pre-line;margin:0">${esc(clip(j.description, 3000))}</p></div>` : ''}
 <div class="card"><strong>Müraciət etmək və əlaqə üçün Workspot Az tətbiqini yüklə</strong><p class="meta" style="margin:6px 0 0">Elan xəritədə görünür, əlaqə məlumatları tətbiqdədir.</p>${STORE_BTNS}</div>

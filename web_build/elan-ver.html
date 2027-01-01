@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Pulsuz vakansiya elanı ver – Workspot Az</title>
+<link rel="canonical" href="https://workspot.az/elan-ver">
+<meta name="description" content="İşçi axtarırsan? Workspot Az-da 1 dəqiqəyə pulsuz vakansiya elanı ver. Elan xəritədə və Google-da görünür.">
+<meta name="robots" content="index, follow">
+<style>
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f7ff;color:#14213d;line-height:1.5}
+header{background:#2c5ee9;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:700;font-size:20px}
+main{max-width:640px;margin:0 auto;padding:24px 20px 48px}h1{font-size:26px;margin:0 0 6px}p.lead{color:#566;margin:0 0 18px}
+form{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(20,33,61,.08)}
+label{display:block;font-weight:700;margin:14px 0 4px;font-size:14px}label small{font-weight:400;color:#667}
+input,select,textarea{width:100%;padding:12px;border:1px solid #c7d0e4;border-radius:10px;font-size:16px;font-family:inherit;background:#fff}
+textarea{min-height:110px;resize:vertical}.row{display:flex;gap:12px}.row>div{flex:1}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;font-weight:400}.chk input{width:auto;margin-top:3px}
+button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#2c5ee9;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+button[disabled]{opacity:.6}#msg{margin-top:14px;font-weight:700}.err{color:#b3261e}.ok{background:#e6f6ea;border-radius:12px;padding:18px;color:#14532d}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}footer{max-width:640px;margin:0 auto;padding:0 20px 40px;color:#667;font-size:14px}footer a{color:#667;margin-right:14px}
+</style>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header><a href="/">Workspot Az</a></header>
+<main>
+<h1>Pulsuz vakansiya elanı ver</h1>
+<p class="lead">Formu doldur, elanın yoxlamadan sonra Workspot xəritəsində və Google-da görünəcək. Qeydiyyat lazım deyil.</p>
+<div id="done" class="ok" hidden><strong>Təşəkkür edirik!</strong><br>Elanın qəbul olundu. Yoxlamadan sonra (adətən 24 saat ərzində) dərc olunacaq. Lazım olsa, sizinlə verdiyiniz nömrə ilə əlaqə saxlayacağıq.<p><a href="/vakansiyalar">Aktiv vakansiyalara bax</a></p></div>
+<form id="f" novalidate>
+<label for="business_name">Şirkət / müəssisə adı</label><input id="business_name" maxlength="120" required autocomplete="organization">
+<label for="title">Vakansiya adı <small>(məs: Ofisiant, Kuryer, Satış məsləhətçisi)</small></label><input id="title" maxlength="120" required>
+<div class="row"><div><label for="category_id">Kateqoriya</label><select id="category_id" required><option value="">Seç…</option><option value="1">Restoran &amp; Kafe</option><option value="2">Aşpaz / Mətbəx</option><option value="3">Barista / Bar</option><option value="4">Satış məsləhətçisi</option><option value="5">Kassir</option><option value="6">Anbar işçisi</option><option value="7">Kuryer / Çatdırılma</option><option value="8">Sürücü</option><option value="9">Təmizlik / Xadimə</option><option value="10">Mühafizə</option><option value="11">Müştəri xidmətləri / Call center</option><option value="12">Resepşn / Qəbul</option><option value="13">Mühasib / Maliyyə</option><option value="14">İnzibati / Ofis meneceri</option><option value="15">HR / İşə qəbul</option><option value="16">Marketinq / SMM</option><option value="17">Dizayn</option><option value="18">İT / Proqramlaşdırma</option><option value="19">Mühəndis / Texniki</option><option value="20">Tikinti / Təmir</option><option value="21">Usta</option><option value="22">Avtoservis / Mexanik</option><option value="23">İstehsalat / Zavod</option><option value="24">Otel / Turizm</option><option value="25">Gözəllik (bərbər, manikür)</option><option value="26">Təhsil / Müəllim</option><option value="27">Səhiyyə və Tibb</option><option value="28">Hüquq</option><option value="29">Kənd təsərrüfatı</option><option value="30">Logistika / Ekspedisiya</option><option value="31">İdman &amp; Sağlamlıq</option><option value="32">Foto / Video / Kontent</option><option value="33">Tərcümə</option><option value="34">Baxıcı / Dayə</option><option value="35">Digər</option></select></div>
+<div><label for="district_id">Rayon / şəhər</label><select id="district_id" required><option value="">Seç…</option><option value="1">Binəqədi</option><option value="2">Qaradağ</option><option value="3">Nərimanov</option><option value="4">Nəsimi</option><option value="5">Nizami</option><option value="6">Pirallahı</option><option value="7">Sabunçu</option><option value="8">Səbail</option><option value="9">Suraxanı</option><option value="10">Xətai</option><option value="11">Xəzər</option><option value="12">Yasamal</option><option value="13">28 May</option><option value="14">Gənclik</option><option value="15">Koroğlu</option><option value="16">İçərişəhər</option><option value="17">Elmlər</option><option value="18">Sumqayıt</option><option value="19">Xırdalan</option><option value="20">Abşeron</option></select></div></div>
+<label for="address">Ünvan <small>(istəyə bağlı)</small></label><input id="address" maxlength="200" autocomplete="street-address">
+<div class="row"><div><label for="salary_min">Maaş (₼) <small>min</small></label><input id="salary_min" type="number" inputmode="numeric" min="1" max="99999"></div>
+<div><label for="salary_max">Maaş (₼) <small>max</small></label><input id="salary_max" type="number" inputmode="numeric" min="1" max="99999"></div></div>
+<label for="description">Təsvir <small>(tələblər, iş saatları, şərtlər)</small></label><textarea id="description" maxlength="2000"></textarea>
+<div class="row"><div><label for="contact_name">Əlaqə şəxsi</label><input id="contact_name" maxlength="80" autocomplete="name"></div>
+<div><label for="phone">Telefon / WhatsApp</label><input id="phone" type="tel" maxlength="20" placeholder="+994 50 123 45 67" required autocomplete="tel"></div></div>
+<div class="hp" aria-hidden="true"><label for="website">Bunu boş burax</label><input id="website" tabindex="-1" autocomplete="off"></div>
+<label class="chk"><input type="checkbox" id="consent" required><span>Elanın və əlaqə nömrəsinin Workspot Az-da (tətbiqdə və saytda) göstərilməsinə razıyam. <a href="/privacy">Məxfilik siyasəti</a></span></label>
+<button id="go" type="submit">Elanı göndər</button><div id="msg" role="alert"></div>
+</form>
+</main>
+<footer><a href="/vakansiyalar">Vakansiyalar</a><a href="/about">Haqqımızda</a><a href="/contact">Əlaqə</a><a href="/terms">Şərtlər</a></footer>
+<script>
+(function(){
+var SB='https://erlguuogmrgyhuhbecny.supabase.co/rest/v1/job_submissions';
+var KEY='sb_publishable_r7vI6rcDqvnn5B8W259y9g_xGNjtcTQ';
+var f=document.getElementById('f'),msg=document.getElementById('msg'),go=document.getElementById('go');
+function v(id){return document.getElementById(id).value.trim();}
+function fail(t){msg.className='err';msg.textContent=t;}
+f.addEventListener('submit',function(e){
+  e.preventDefault();msg.textContent='';
+  if(v('website')){return;}
+  var phone=v('phone');
+  if(v('business_name').length<2)return fail('Şirkət adını yaz.');
+  if(v('title').length<2)return fail('Vakansiya adını yaz.');
+  if(!v('category_id'))return fail('Kateqoriyanı seç.');
+  if(!v('district_id'))return fail('Rayonu seç.');
+  if(!/^[0-9+() \-]{7,20}$/.test(phone))return fail('Telefon nömrəsini düzgün yaz.');
+  var a=parseInt(v('salary_min'),10)||null,b=parseInt(v('salary_max'),10)||null;
+  if(a&&b&&a>b){var t=a;a=b;b=t;}
+  if(!document.getElementById('consent').checked)return fail('Razılıq xanasını işarələ.');
+  var body={business_name:v('business_name'),title:v('title'),category_id:+v('category_id'),district_id:+v('district_id'),
+    address:v('address')||null,description:v('description')||null,contact_name:v('contact_name')||null,phone:phone,salary_min:a,salary_max:b};
+  go.disabled=true;go.textContent='Göndərilir…';
+  fetch(SB,{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(body)})
+  .then(function(r){if(!r.ok)throw new Error(r.status);f.hidden=true;document.getElementById('done').hidden=false;window.scrollTo(0,0);})
+  .catch(function(){fail('Göndərmək alınmadı. Bir az sonra yenidən yoxla və ya support@workspot.az-a yaz.');go.disabled=false;go.textContent='Elanı göndər';});
+});
+})();
+</script>
+</body></html>
