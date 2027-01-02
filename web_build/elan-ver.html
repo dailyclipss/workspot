@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://workspot.az/elan-ver">
 <meta name="description" content="İşçi axtarırsan? Workspot Az-da 1 dəqiqəyə pulsuz vakansiya elanı ver. Elan xəritədə və Google-da görünür.">
 <meta name="robots" content="index, follow">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f7ff;color:#14213d;line-height:1.5}
 header{background:#2c5ee9;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:700;font-size:20px}
@@ -36,6 +37,9 @@ button[disabled]{opacity:.6}#msg{margin-top:14px;font-weight:700}.err{color:#b32
 <label for="title">Vakansiya adı <small>(məs: Ofisiant, Kuryer, Satış məsləhətçisi)</small></label><input id="title" maxlength="120" required>
 <div class="row"><div><label for="category_id">Kateqoriya</label><select id="category_id" required><option value="">Seç…</option><option value="1">Restoran &amp; Kafe</option><option value="2">Aşpaz / Mətbəx</option><option value="3">Barista / Bar</option><option value="4">Satış məsləhətçisi</option><option value="5">Kassir</option><option value="6">Anbar işçisi</option><option value="7">Kuryer / Çatdırılma</option><option value="8">Sürücü</option><option value="9">Təmizlik / Xadimə</option><option value="10">Mühafizə</option><option value="11">Müştəri xidmətləri / Call center</option><option value="12">Resepşn / Qəbul</option><option value="13">Mühasib / Maliyyə</option><option value="14">İnzibati / Ofis meneceri</option><option value="15">HR / İşə qəbul</option><option value="16">Marketinq / SMM</option><option value="17">Dizayn</option><option value="18">İT / Proqramlaşdırma</option><option value="19">Mühəndis / Texniki</option><option value="20">Tikinti / Təmir</option><option value="21">Usta</option><option value="22">Avtoservis / Mexanik</option><option value="23">İstehsalat / Zavod</option><option value="24">Otel / Turizm</option><option value="25">Gözəllik (bərbər, manikür)</option><option value="26">Təhsil / Müəllim</option><option value="27">Səhiyyə və Tibb</option><option value="28">Hüquq</option><option value="29">Kənd təsərrüfatı</option><option value="30">Logistika / Ekspedisiya</option><option value="31">İdman &amp; Sağlamlıq</option><option value="32">Foto / Video / Kontent</option><option value="33">Tərcümə</option><option value="34">Baxıcı / Dayə</option><option value="35">Digər</option></select></div>
 <div><label for="district_id">Rayon / şəhər</label><select id="district_id" required><option value="">Seç…</option><option value="1">Binəqədi</option><option value="2">Qaradağ</option><option value="3">Nərimanov</option><option value="4">Nəsimi</option><option value="5">Nizami</option><option value="6">Pirallahı</option><option value="7">Sabunçu</option><option value="8">Səbail</option><option value="9">Suraxanı</option><option value="10">Xətai</option><option value="11">Xəzər</option><option value="12">Yasamal</option><option value="13">28 May</option><option value="14">Gənclik</option><option value="15">Koroğlu</option><option value="16">İçərişəhər</option><option value="17">Elmlər</option><option value="18">Sumqayıt</option><option value="19">Xırdalan</option><option value="20">Abşeron</option></select></div></div>
+<label>İş yerinin xəritədəki yeri <small>(xəritəyə toxun və ya markeri sürüşdür)</small></label>
+<div id="map" style="height:280px;border-radius:10px;border:1px solid #c7d0e4;z-index:0"></div>
+<div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="loc" type="button" style="width:auto;margin:0;padding:8px 14px;font-size:14px;background:#fff;color:#2c5ee9;border:1px solid #2c5ee9">Mənim yerim</button><span id="coord" style="font-size:13px;color:#667">Yer hələ seçilməyib</span></div>
 <label for="address">Ünvan <small>(istəyə bağlı)</small></label><input id="address" maxlength="200" autocomplete="street-address">
 <div class="row"><div><label for="salary_min">Maaş (₼) <small>min</small></label><input id="salary_min" type="number" inputmode="numeric" min="1" max="99999"></div>
 <div><label for="salary_max">Maaş (₼) <small>max</small></label><input id="salary_max" type="number" inputmode="numeric" min="1" max="99999"></div></div>
@@ -48,6 +52,7 @@ button[disabled]{opacity:.6}#msg{margin-top:14px;font-weight:700}.err{color:#b32
 </form>
 </main>
 <footer><a href="/vakansiyalar">Vakansiyalar</a><a href="/about">Haqqımızda</a><a href="/contact">Əlaqə</a><a href="/terms">Şərtlər</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
 var SB='https://erlguuogmrgyhuhbecny.supabase.co/rest/v1/job_submissions';
@@ -55,6 +60,19 @@ var KEY='sb_publishable_r7vI6rcDqvnn5B8W259y9g_xGNjtcTQ';
 var f=document.getElementById('f'),msg=document.getElementById('msg'),go=document.getElementById('go');
 function v(id){return document.getElementById(id).value.trim();}
 function fail(t){msg.className='err';msg.textContent=t;}
+var pos=null,map=null,mk=null,hasMap=!!window.L;
+function setPos(ll){pos={lat:Math.round(ll.lat*1e6)/1e6,lng:Math.round(ll.lng*1e6)/1e6};
+  if(!mk){mk=L.marker(ll,{draggable:true}).addTo(map);mk.on('dragend',function(){setPos(mk.getLatLng());});}else{mk.setLatLng(ll);}
+  document.getElementById('coord').textContent='Seçildi: '+pos.lat+', '+pos.lng;}
+if(hasMap){
+  map=L.map('map').setView([40.4093,49.8671],12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  map.on('click',function(e){setPos(e.latlng);});
+  document.getElementById('loc').addEventListener('click',function(){
+    if(!navigator.geolocation)return fail('Bu brauzer yer tapmağı dəstəkləmir.');
+    navigator.geolocation.getCurrentPosition(function(p){var ll=L.latLng(p.coords.latitude,p.coords.longitude);map.setView(ll,16);setPos(ll);},function(){fail('Yeri tapmaq alınmadı, xəritədə özün işarələ.');});
+  });
+}else{document.getElementById('map').style.display='none';document.getElementById('loc').style.display='none';document.getElementById('coord').textContent='Xəritə yüklənmədi, ünvanı yaz.';}
 f.addEventListener('submit',function(e){
   e.preventDefault();msg.textContent='';
   if(v('website')){return;}
@@ -63,12 +81,13 @@ f.addEventListener('submit',function(e){
   if(v('title').length<2)return fail('Vakansiya adını yaz.');
   if(!v('category_id'))return fail('Kateqoriyanı seç.');
   if(!v('district_id'))return fail('Rayonu seç.');
+  if(hasMap&&!pos)return fail('Xəritədə iş yerinin yerini işarələ.');
   if(!/^[0-9+() \-]{7,20}$/.test(phone))return fail('Telefon nömrəsini düzgün yaz.');
   var a=parseInt(v('salary_min'),10)||null,b=parseInt(v('salary_max'),10)||null;
   if(a&&b&&a>b){var t=a;a=b;b=t;}
   if(!document.getElementById('consent').checked)return fail('Razılıq xanasını işarələ.');
   var body={business_name:v('business_name'),title:v('title'),category_id:+v('category_id'),district_id:+v('district_id'),
-    address:v('address')||null,description:v('description')||null,contact_name:v('contact_name')||null,phone:phone,salary_min:a,salary_max:b};
+    address:v('address')||null,description:v('description')||null,contact_name:v('contact_name')||null,phone:phone,salary_min:a,salary_max:b,latitude:pos?pos.lat:null,longitude:pos?pos.lng:null};
   go.disabled=true;go.textContent='Göndərilir…';
   fetch(SB,{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(body)})
   .then(function(r){if(!r.ok)throw new Error(r.status);f.hidden=true;document.getElementById('done').hidden=false;window.scrollTo(0,0);})
